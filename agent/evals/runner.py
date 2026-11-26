@@ -98,6 +98,7 @@ async def _drive(agent: Any, store: Any, turns: list[str], thread_id: str) -> li
         reply: list[str] = []
         tools: list[dict] = []
         pending: dict[str, list[dict]] = {}
+        by_id: dict[str, dict] = {}
         errors: list[str] = []
         usage = {"input_tokens": 0, "output_tokens": 0}
         served: set[str] = set()
@@ -107,21 +108,40 @@ async def _drive(agent: Any, store: Any, turns: list[str], thread_id: str) -> li
                 reply.append(ev.get("text") or "")
             elif kind == "tool_start":
                 args = ev.get("args") or {}
+                call_id = ev.get("id")
+                if call_id and call_id in by_id:
+                    # Same call announced again (chunk, then graph update).
+                    by_id[call_id]["args"] = by_id[call_id]["args"] or args
+                    continue
                 queue = pending.setdefault(ev["name"], [])
                 # stream_turn announces each call twice: first from the
                 # streamed chunk (args often still empty), then from the graph
                 # update (full args). Fold the second into the first so a call
                 # counts once and keeps its real arguments.
-                twin = next((c for c in queue if not c["args"] or c["args"] == args), None)
+                twin = next((c for c in queue if not c.get("_id") and
+                             (not c["args"] or c["args"] == args)), None)
                 if twin is not None:
                     twin["args"] = twin["args"] or args
+                    if call_id:
+                        twin["_id"] = call_id
+                        by_id[call_id] = twin
                     continue
                 call = {"name": ev["name"], "args": args, "ok": False, "preview": ""}
+                if call_id:
+                    call["_id"] = call_id
+                    by_id[call_id] = call
                 tools.append(call)
                 queue.append(call)
             elif kind == "tool_end":
                 queue = pending.get(ev["name"]) or []
-                call = queue.pop(0) if queue else None
+                # Pair by call id when the stream carries one: parallel calls
+                # to the same tool finish out of order, and FIFO-by-name then
+                # recorded each result against the wrong arguments.
+                call = by_id.get(ev.get("id")) if ev.get("id") else None
+                if call is not None and call in queue:
+                    queue.remove(call)
+                elif call is None:
+                    call = queue.pop(0) if queue else None
                 if call is None:  # a result with no announced call; record it anyway
                     call = {"name": ev["name"], "args": {}, "ok": False, "preview": ""}
                     tools.append(call)

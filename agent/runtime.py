@@ -1069,6 +1069,10 @@ async def stream_turn(
                                 "type": "tool_end",
                                 "name": _tool_name,
                                 "preview": _preview(m.content),
+                                # Pairs the result with its call. Parallel calls
+                                # to one tool finish out of order, so pairing by
+                                # name attached results to the wrong arguments.
+                                "id": getattr(m, "tool_call_id", None),
                             }
                             if _tool_name in {"commit_slice", "export_docx", "rewrite_thesis"}:
                                 _outcome = _writing_tool_outcome(_tool_name, m.content)
@@ -1121,6 +1125,7 @@ async def stream_turn(
                                         "type": "tool_start",
                                         "name": tc["name"],
                                         "args": tc.get("args") or {},
+                                        "id": tc.get("id"),
                                     }
                             # Parse a `[OPTIONS] a | b | c` marker out of the
                             # AI message text and surface it as an interactive
@@ -1216,7 +1221,8 @@ def _events_from_message(msg: Any):
                 yield {"type": "token", "text": block["text"]}
     for tc in getattr(msg, "tool_calls", None) or []:
         if tc.get("name"):
-            yield {"type": "tool_start", "name": tc["name"], "args": tc.get("args") or {}}
+            yield {"type": "tool_start", "name": tc["name"], "args": tc.get("args") or {},
+                   "id": tc.get("id")}
 
 
 def _preview(content: Any, limit: int = 200) -> str:
