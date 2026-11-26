@@ -21,6 +21,10 @@ def test_smartpls_outer_loadings_extracts_per_construct():
     assert by_item["TL1"]["loading"] == 0.842
     assert by_item["Trust3"]["loading"] == 0.602  # below 0.7 threshold
     assert by_item["Trust3"]["threshold_met"] is False
+    # The construct is the column the value sits under, not the first header.
+    assert by_item["TL1"]["construct"] == "TL"
+    assert by_item["EE2"]["construct"] == "EE"
+    assert by_item["Trust3"]["construct"] == "Trust"
 
 
 def test_smartpls_outer_loadings_flags_below_threshold():

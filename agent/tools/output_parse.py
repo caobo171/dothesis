@@ -77,8 +77,9 @@ def _rows(headers: list[str], data: list[list]) -> list[dict]:
     return out
 
 
-_SMARTPLS_DOC = ("Parse a SmartPLS/SPSS HTML or .xlsx results export (a file in the workspace) into "
-                 "{table_kind, rows}. Preferred over a screenshot when the student has the file. "
+_SMARTPLS_DOC = ("Parse a SmartPLS/SPSS HTML, .xlsx or plain-text (.txt) results export (a file in "
+                 "the workspace) into {table_kind, rows}; a text report with several tables also "
+                 "returns `tables`. Preferred over a screenshot when the student has the file. "
                  "Pass a workspace-relative path (e.g. 'uploads/export.xlsx').")
 _OUTPUT_TABLE_DOC = ("Parse a SCREENSHOT (a workspace image file) of a SmartPLS/SPSS/AMOS results "
                      "table into {table_kind, rows}. Prefer parse_smartpls_export if the student "
@@ -110,6 +111,13 @@ def _parse_smartpls_impl(file: str, root) -> str:
     name = (file or "").lower()
     try:
         content = _load_bytes(file)
+        if not name.endswith((".xlsx", ".xls")) and b"<table" not in content[:200_000].lower():
+            # Decision: a copied-out report (.txt, or an .html file that is really
+            # plain text) went to pandas.read_html, which found no table and then
+            # failed importing html5lib. The agent passed "install html5lib" on to
+            # the student as "your file can't be read" — the cc16efc incident class.
+            # SmartPLS text reports have their own regex parser; use it.
+            return _parse_smartpls_text(content.decode("utf-8", errors="replace"))
         if name.endswith((".xlsx", ".xls")):
             import openpyxl  # noqa: PLC0415 — heavy, xlsx-only
             ws = openpyxl.load_workbook(io.BytesIO(content), data_only=True).active
@@ -126,6 +134,51 @@ def _parse_smartpls_impl(file: str, root) -> str:
         # ask the student for the values rather than crashing the turn.
         return json.dumps({"error": f"couldn't parse export: {e}",
                            "hint": "paste the values or upload a screenshot"}, ensure_ascii=False)
+
+
+def _parse_smartpls_text(text: str) -> str:
+    """A SmartPLS report saved as text → one {table_kind, rows} per table found.
+
+    Rows use the {item, value} shape check_thresholds takes, so each table can be
+    passed to it as is. When no known table is found the file is still readable:
+    say so and point the agent at read_file, never at the student.
+    """
+    from orchestrator.tools.m4_parsers.smartpls import (  # noqa: PLC0415
+        _SMARTPLS_EXTRACTORS, parse_smartpls)
+
+    tables: list[dict] = []
+    for step in _SMARTPLS_EXTRACTORS:
+        parsed = parse_smartpls(text, step) or {}
+        rows = parsed.get("table") or []
+        if not rows:
+            continue
+        if step == "Outer Loadings":
+            tables.append({"table_kind": "loadings",
+                           "rows": [{"item": r["item"], "value": r["loading"],
+                                     "construct": r.get("construct")} for r in rows]})
+        elif step.startswith("Convergent Validity"):
+            tables.append({"table_kind": "ave",
+                           "rows": [{"item": r["construct"], "value": r.get("AVE")} for r in rows]})
+            tables.append({"table_kind": "cr",
+                           "rows": [{"item": r["construct"], "value": r.get("CR")} for r in rows]})
+            tables.append({"table_kind": "cronbach_alpha",
+                           "rows": [{"item": r["construct"], "value": r.get("alpha")} for r in rows]})
+        elif step.startswith("Path Coefficients"):
+            tables.append({"table_kind": "path_coeffs",
+                           "rows": [{"item": r["path"], "value": r.get("beta"), "t": r.get("t"),
+                                     "p": r.get("p")} for r in rows]})
+        elif step.startswith("Discriminant Validity"):
+            tables.append({"table_kind": "htmt",
+                           "rows": [{"pair": f"{r['construct_a']}-{r['construct_b']}",
+                                     "value": r.get("htmt")} for r in rows]})
+    if not tables:
+        return json.dumps({"format": "text", "tables": [],
+                           "note": "the file is plain text but no SmartPLS table was recognised; "
+                                   "read it with read_file and take the values from it"},
+                          ensure_ascii=False)
+    first = tables[0]
+    return json.dumps({"format": "text", "table_kind": first["table_kind"], "rows": first["rows"],
+                       "tables": tables}, ensure_ascii=False)
 
 
 # --- Vision path (screenshot) --------------------------------------------

@@ -16,20 +16,31 @@ def _extract_outer_loadings(text: str) -> dict | None:
         return None
     header = block_match.group(1).split()
     body = block_match.group(2)
+    # Decision: the construct is the column a value sits in. Splitting on
+    # whitespace loses that position — each row has one value, so every item
+    # landed under the first header (Trust3 reported as a TL item). Match each
+    # value to the nearest header column by character position instead.
+    header_line = next((ln for ln in text.splitlines() if ln.split() == header), None)
+    centers = ([((m.start() + m.end()) / 2, m.group(0)) for m in re.finditer(r"\S+", header_line)]
+               if header_line else [])
     rows = []
     for line in body.splitlines():
-        parts = line.split()
-        if not parts:
+        tokens = list(re.finditer(r"\S+", line))
+        if not tokens:
             continue
-        item = parts[0]
+        item = tokens[0].group(0)
         # Find the single numeric value in the row; map it to the construct
         # under whose column the value appears.
-        for i, p in enumerate(parts[1:]):
+        for i, tok in enumerate(tokens[1:]):
             try:
-                loading = float(p)
+                loading = float(tok.group(0))
             except ValueError:
                 continue
-            construct = header[i] if i < len(header) else "?"
+            if centers:
+                mid = (tok.start() + tok.end()) / 2
+                construct = min(centers, key=lambda c: abs(c[0] - mid))[1]
+            else:
+                construct = header[i] if i < len(header) else "?"
             rows.append({
                 "item": item,
                 "construct": construct,

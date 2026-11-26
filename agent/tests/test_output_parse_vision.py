@@ -130,3 +130,28 @@ def test_parse_smartpls_relative_path_resolves(tmp_path):
     tools = {t.name: t for t in op.make_parse_tools(tmp_path)}
     out = json.loads(tools["parse_smartpls_export"].func("uploads/x.html"))
     assert "error" not in out and out["table_kind"] == "loadings"
+
+
+def test_parse_smartpls_plain_text_export_is_read_not_refused(tmp_path):
+    # The cc16efc incident class: a .txt export used to hit pandas.read_html,
+    # fail on html5lib, and the agent told the student the file was unreadable.
+    import shutil
+    (tmp_path / "uploads").mkdir()
+    golden = Path(__file__).resolve().parents[2] / "orchestrator/tools/m4_parsers/golden"
+    shutil.copy(golden / "smartpls_loadings.txt", tmp_path / "uploads/ket_qua.txt")
+    tools = {t.name: t for t in op.make_parse_tools(tmp_path)}
+    out = json.loads(tools["parse_smartpls_export"].func("uploads/ket_qua.txt"))
+    assert "error" not in out
+    assert out["table_kind"] == "loadings"
+    kinds = {t["table_kind"] for t in out["tables"]}
+    assert {"loadings", "ave", "cr"} <= kinds
+    trust3 = next(r for r in out["rows"] if r["item"] == "Trust3")
+    assert trust3["value"] == 0.602 and trust3["construct"] == "Trust"
+
+
+def test_parse_smartpls_unrecognised_text_points_at_read_file(tmp_path):
+    (tmp_path / "uploads").mkdir()
+    (tmp_path / "uploads/notes.txt").write_text("hello, no tables here", encoding="utf-8")
+    tools = {t.name: t for t in op.make_parse_tools(tmp_path)}
+    out = json.loads(tools["parse_smartpls_export"].func("uploads/notes.txt"))
+    assert "error" not in out and out["tables"] == [] and "read_file" in out["note"]
