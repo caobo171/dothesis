@@ -299,6 +299,31 @@ def _commit_slice_succeeded(tool_results: list[tuple[str, str]]) -> bool:
     return False
 
 
+_STATE_LINE_RE = re.compile(r"^[ \t]*\[PROJECT STATE\][^\n]*\n?", re.MULTILINE)
+_NEXT_MARKER_RE = re.compile(r"\[NEXT\]\s*:?\s*")
+
+
+def _strip_wire_markers(full: str) -> str:
+    """Drop the header markers the model sometimes echoes into its reply.
+
+    The Valence evals caught "[NEXT] là lập dàn ý phân tích…" in a student-facing
+    reply. The prompt forbids it, but a persisted echo also sits in the history
+    and teaches the next turn to repeat it, so the saved text is cleaned too.
+    """
+    if not full or ("[NEXT]" not in full and "[PROJECT STATE]" not in full):
+        return full
+    full = _STATE_LINE_RE.sub("", full)
+    vi = bool(_VIETNAMESE_RE.search(full))
+
+    def _plain(m: re.Match) -> str:
+        follows_la = full[m.end():m.end() + 3].lower() == "là "
+        if vi:
+            return "Bước tiếp theo " if follows_la else "Bước tiếp theo: "
+        return "Next step: "
+
+    return _NEXT_MARKER_RE.sub(_plain, full).strip()
+
+
 def _honest_assistant_reply(full: str, tool_results: list[tuple[str, str]], user_text: str,
                             *, saved_this_turn: bool = False) -> str:
     """Flag an unconfirmed save claim without throwing the reply away.
@@ -761,6 +786,7 @@ async def send_message_v3(
             # are skipped: the error event already told the user what happened.
             if not full and _counts.get("error", 0) == 0:
                 full = _tool_only_reply(text, tool_results)
+            full = _strip_wire_markers(full)
             full = _honest_assistant_reply(full, tool_results, text,
                                           saved_this_turn=bool(doctor_saved))
             # A "saved" claim is checked against commit_slice; a "rewrote your

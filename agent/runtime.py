@@ -378,8 +378,9 @@ turn. It overrides anything you remember. Rules:
   returns, the status line on the next turn reflects the change.
 - If the user says a module looks good but its slice has no committed content,
   do the work and `commit_slice` it — don't just declare it done.
-- Strip the `[PROJECT STATE]` marker from your reply — it's a wire-format
-  marker, not something the user wrote.
+- Never write the `[PROJECT STATE]` or `[NEXT]` markers in your reply — they
+  are wire-format markers the app gives you, not words for the student. Say
+  the next step in plain language instead ("Bước tiếp theo là …").
 - The `[NEXT]` line (when present, right after `[PROJECT STATE]`) is the single
   most useful next step, computed from real project state. Unless the user
   redirects, CLOSE every turn by leading toward it: name what to do next and
