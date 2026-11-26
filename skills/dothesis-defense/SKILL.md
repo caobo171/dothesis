@@ -1,6 +1,7 @@
 ---
 name: dothesis-defense
 description: Use AFTER M5 is done, when the student wants to prepare for their thesis defense / viva / committee (Hội đồng ảo). Runs a mock-committee drill from the thesis's real weak points and exports a defensible cheat-sheet.
+allowed-tools: commit_slice generate_committee_questions review_thesis export_docx
 ---
 
 # Mock Committee (Hội đồng ảo) — Defense Prep

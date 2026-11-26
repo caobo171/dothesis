@@ -1,6 +1,7 @@
 ---
 name: dothesis-m3-design
 description: Use when designing quantitative research methodology, building a conceptual model, writing hypotheses, picking a quantitative design (survey/experiment), or designing a questionnaire/survey instrument. Module M3 of DoThesis.
+allowed-tools: commit_slice run_stats sampling_plan audit_instrument make_google_form_script consent_notice render_model_diagram
 ---
 
 # M3 — Research Design (Wizard Shape)

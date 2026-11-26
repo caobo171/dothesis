@@ -1,6 +1,7 @@
 ---
 name: dothesis-writing-rhythm
 description: Use when the student worries their writing sounds machine-generated and wants a concrete read on it — "bài mình có bị giống AI không", "check AI detector giúp mình", "đọc có tự nhiên không", "does this sound like ChatGPT", "will Turnitin flag this" — to give measurable writing feedback and to decide whether a humanize pass is warranted.
+allowed-tools: read_slice humanize_text
 ---
 
 # Writing rhythm — measure the cadence, don't predict a detector

@@ -1,6 +1,7 @@
 ---
 name: dothesis-m2-literature
 description: Use when doing a literature review, finding or analyzing papers, identifying research gaps, uploading references, or grounding hypotheses in prior work. Module M2 of DoThesis.
+allowed-tools: commit_slice research_scout parse_reference quick_sources
 ---
 
 # M2 — Literature Review / Gap Analysis (Chat Loop with Phases)

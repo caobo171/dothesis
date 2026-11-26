@@ -1,6 +1,7 @@
 ---
 name: dothesis-m1-topic
 description: Use when choosing a thesis topic, drafting research questions, narrowing scope, or refining title/RQs. Module M1 of DoThesis.
+allowed-tools: read_slice commit_slice quick_sources topic_feasibility set_defense_date
 ---
 
 # M1 — Topic Discovery (Wizard Shape)

@@ -1,6 +1,7 @@
 ---
 name: dothesis-paraphrase
 description: Use when the student wants a specific sentence or paragraph reworded — "viết lại câu này", "diễn đạt lại đoạn này", "paraphrase giúp mình", "câu này giống bài gốc quá", "làm cho gọn hơn", "rephrase this" — including rewording a quoted source into their own words so it can be cited rather than copied.
+allowed-tools: read_slice
 ---
 
 # Paraphrase — reword a passage, keep the claim

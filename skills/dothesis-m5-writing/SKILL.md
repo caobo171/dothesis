@@ -1,6 +1,7 @@
 ---
 name: dothesis-m5-writing
 description: Use when writing thesis chapters — drafting intro, lit review, methodology, results, the conclusions-and-recommendations chapter (the discussion of findings is written inside it), formatting citations, or exporting to Word/PDF. Module M5 of DoThesis.
+allowed-tools: commit_slice export_docx rewrite_thesis review_thesis render_verified_sections render_model_diagram
 ---
 
 # M5 — Writing (Wizard Shape, Pipeline-Backed)

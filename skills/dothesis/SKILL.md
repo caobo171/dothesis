@@ -1,6 +1,7 @@
 ---
 name: dothesis
 description: Use when working on a thesis or research project — topic discovery, literature review, research gaps, methodology, hypotheses, data analysis, or thesis writing. Read this FIRST on every thesis conversation; it defines the state protocol and which module skill to read when.
+allowed-tools: read_slice commit_slice flag_blocker resolve_blocker ingest_advisor_feedback mark_feedback_addressed
 ---
 
 # DoThesis — Guided Thesis Assistant

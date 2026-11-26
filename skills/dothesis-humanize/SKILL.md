@@ -1,6 +1,7 @@
 ---
 name: dothesis-humanize
 description: Use when a supervisor, reviewer, or AI detector says the writing reads as AI-generated — "bị chê là toàn AI", "giáo viên nói giống ChatGPT", "viết lại cho tự nhiên hơn", "humanize", "làm cho giống người viết", "check đạo văn AI" — or when the student asks to rewrite a drafted chapter in a more human voice.
+allowed-tools: humanize_text render_verified_sections export_docx
 ---
 
 # Humanize — make drafted prose read as human-written

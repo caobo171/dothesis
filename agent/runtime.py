@@ -795,6 +795,19 @@ def build_agent(
         render_model_diagram,
     ]
 
+    # Per-skill tool scope (capability packs): a SKILL.md's `allowed-tools`
+    # become visible once that skill is read. Tools the system prompt names
+    # stay visible throughout, because the prompt tells the model to call them
+    # from any context. Visibility only — every tool stays callable.
+    from agent.tool_scope import (  # noqa: PLC0415
+        SkillToolScopeMiddleware, read_allowed_tools, tools_named_in)
+    tool_names = [t.name for t in tools]
+    tool_scope = SkillToolScopeMiddleware(
+        scoped_tools=tool_names,
+        always_visible=tools_named_in(SYSTEM_PROMPT, tool_names),
+        allowed_by_skill=read_allowed_tools(SKILLS_DIR),
+    )
+
     compiled_agent = create_deep_agent(
         model=model,
         tools=tools,
@@ -809,6 +822,9 @@ def build_agent(
             ToolCallGuardMiddleware(),
             ArtifactRoutingMiddleware(),
             TurnBudgetMiddleware(turn_budget or TurnBudget.from_env()),
+            # Innermost, so every model call — including the re-ask after an
+            # invalid tool call — goes out with the scoped list.
+            tool_scope,
         ],
         skills=["/skills/"],
         backend=backend,

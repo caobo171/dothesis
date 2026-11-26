@@ -1,6 +1,7 @@
 ---
 name: dothesis-grammar
 description: Use when the student asks for grammar, spelling, punctuation or academic-register fixes on prose they already wrote — "sửa lỗi ngữ pháp", "check chính tả", "câu này viết đúng chưa", "sửa lại cho academic hơn", "grammar check", "proofread my chapter" — or when a supervisor returned a draft marked up for language rather than content.
+allowed-tools: read_slice
 ---
 
 # Grammar — fix the language, never the findings

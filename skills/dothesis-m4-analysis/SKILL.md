@@ -1,6 +1,7 @@
 ---
 name: dothesis-m4-analysis
 description: Use when analyzing quantitative thesis data — running statistics (reliability, t-test, regression, mediation, SEM/PLS), or interpreting uploaded SmartPLS/SPSS results. Module M4 of DoThesis.
+allowed-tools: commit_slice run_stats fetch_data_url check_thresholds parse_smartpls_export parse_output_table methods_preflight sampling_plan render_verified_sections render_model_diagram
 ---
 
 # M4 — Data Analysis (Pipeline Shape with Real Computation)

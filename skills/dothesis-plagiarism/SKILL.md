@@ -1,6 +1,7 @@
 ---
 name: dothesis-plagiarism
 description: Use when the student worries about similarity or copying — "check đạo văn", "bài mình có bị trùng không", "Turnitin bao nhiêu phần trăm", "mình paraphrase vậy có bị tính đạo văn không", "plagiarism check", "check similarity" — to run the similarity check if one is configured, and to give them the citation practice that actually prevents the problem.
+allowed-tools: read_slice
 ---
 
 # Plagiarism — check what can be checked, teach the rest

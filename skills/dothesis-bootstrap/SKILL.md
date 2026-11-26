@@ -1,6 +1,7 @@
 ---
 name: dothesis-bootstrap
 description: Use when starting a new thesis project, when no project state exists yet, or when the user has existing materials (topic, references, gaps, model, data, draft) to import.
+allowed-tools: commit_slice parse_reference run_stats fetch_data_url audit_instrument parse_output_table parse_smartpls_export check_thresholds
 ---
 
 # DoThesis Bootstrap (Entry Wizard)
