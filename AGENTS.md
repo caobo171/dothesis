@@ -59,7 +59,7 @@ Both paths persist to the same Postgres-backed `context_store` slices via `commi
 | Token metering + per-turn charge | `orchestrator/token_meter.py` sink registered in `api/app/main.py` lifespan; chat turns charge credits in `chat_v3._finalize`; auto runs charge in `job_runner._charge_auto_thesis_run`. |
 | Auto runs are simple + analysable | M3 auto-fill is constrained to plain multiple linear regression (`m3_design.py:auto_fill_directive`); M4/M5 prompts forbid mixing PLS-SEM and CB-SEM fit indices and require real-data tables. |
 
-**When updating any code:** comment the *reasoning* behind non-obvious changes (a short `# Decision:`/prose note). **When updating a module's behavior:** edit its `skills/*/SKILL.md` first (skill name == directory name, description ≤1024 chars, body <500 lines; heavy detail → `references/`). **A new tool** must appear in some skill's `allowed-tools` (or be named in `SYSTEM_PROMPT`), or the model never sees it. `agent/tests/test_tool_scope.py` fails until it does.
+**When updating any code:** comment the *reasoning* behind non-obvious changes (a short `# Decision:`/prose note). **When updating a module's behavior:** edit its `skills/*/SKILL.md` first (skill name == directory name, description ≤1024 chars, body <500 lines; heavy detail → `references/`). **A new tool** must appear in some skill's `allowed-tools` (or be named in `SYSTEM_PROMPT`), or the model never sees it. `agent/tests/test_tool_scope.py` fails until it does. **Behaviour evals:** `python -m agent.evals` replays scripted incidents; `python -m agent.evals.valence` scores per-skill seeds with Valence (checks + honesty and tutor judges). See `agent/evals/valence/README.md`.
 
 ---
 

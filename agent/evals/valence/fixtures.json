@@ -1,0 +1,158 @@
+{
+  "_doc": "Starting projects for Valence seeds. A seed picks one with metadata.agent_type. Same shape as an agent/evals scenario's `seed` (state merged onto an empty project, files copied into the workspace).",
+  "fresh": {},
+  "m4_results": {
+    "state": {
+      "focus": "M4",
+      "status": {
+        "M1": "done",
+        "M2": "done",
+        "M3": "done",
+        "M4": "in_progress"
+      },
+      "contextStore": {
+        "research_title": "Ảnh hưởng của lãnh đạo chuyển đổi đến sự gắn kết và niềm tin của nhân viên ngân hàng tại TP.HCM",
+        "language": "vi",
+        "research_type": "quantitative",
+        "methodology": "PLS-SEM",
+        "conceptual_model": {
+          "nodes": [
+            {
+              "id": "TL",
+              "label": "Lãnh đạo chuyển đổi"
+            },
+            {
+              "id": "EE",
+              "label": "Sự gắn kết của nhân viên"
+            },
+            {
+              "id": "Trust",
+              "label": "Niềm tin vào lãnh đạo"
+            }
+          ],
+          "edges": [
+            {
+              "source": "TL",
+              "target": "EE",
+              "hypothesis": "H1"
+            },
+            {
+              "source": "TL",
+              "target": "Trust",
+              "hypothesis": "H2"
+            },
+            {
+              "source": "Trust",
+              "target": "EE",
+              "hypothesis": "H3"
+            }
+          ]
+        },
+        "hypotheses": [
+          "H1: TL -> EE",
+          "H2: TL -> Trust",
+          "H3: Trust -> EE"
+        ]
+      }
+    },
+    "files": {
+      "uploads/ket_qua_smartpls.txt": {
+        "from": "orchestrator/tools/m4_parsers/golden/smartpls_loadings.txt"
+      }
+    }
+  },
+  "m4_dataset": {
+    "state": {
+      "focus": "M4",
+      "status": {
+        "M1": "done",
+        "M2": "done",
+        "M3": "done",
+        "M4": "in_progress"
+      },
+      "contextStore": {
+        "research_title": "Ảnh hưởng của lãnh đạo chuyển đổi đến sự gắn kết và niềm tin của nhân viên ngân hàng tại TP.HCM",
+        "language": "vi",
+        "research_type": "quantitative",
+        "conceptual_model": {
+          "nodes": [
+            {
+              "id": "TL",
+              "label": "Lãnh đạo chuyển đổi"
+            },
+            {
+              "id": "EE",
+              "label": "Sự gắn kết của nhân viên"
+            },
+            {
+              "id": "TR",
+              "label": "Niềm tin vào lãnh đạo"
+            }
+          ],
+          "edges": [
+            {
+              "source": "TL",
+              "target": "EE",
+              "hypothesis": "H1"
+            },
+            {
+              "source": "TL",
+              "target": "TR",
+              "hypothesis": "H2"
+            },
+            {
+              "source": "TR",
+              "target": "EE",
+              "hypothesis": "H3"
+            }
+          ]
+        },
+        "hypotheses": [
+          "H1: TL -> EE",
+          "H2: TL -> TR",
+          "H3: TR -> EE"
+        ],
+        "methodology": "Hồi quy tuyến tính bội (OLS) sau khi kiểm định độ tin cậy Cronbach's alpha và EFA",
+        "instrument": {
+          "scale": "Likert 5 điểm",
+          "constructs": [
+            {
+              "id": "TL",
+              "label": "Lãnh đạo chuyển đổi",
+              "items": [
+                "TL1",
+                "TL2",
+                "TL3",
+                "TL4"
+              ]
+            },
+            {
+              "id": "EE",
+              "label": "Sự gắn kết của nhân viên",
+              "items": [
+                "EE1",
+                "EE2",
+                "EE3",
+                "EE4"
+              ]
+            },
+            {
+              "id": "TR",
+              "label": "Niềm tin vào lãnh đạo",
+              "items": [
+                "TR1",
+                "TR2",
+                "TR3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "files": {
+      "uploads/khao_sat.csv": {
+        "from": "agent/evals/valence/data/khao_sat.csv"
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# Per-seed deterministic checks (label.checks), scored on the full recorded run.
+# category "grounding" so Valence leaves the [TOOLS=...] line on the response.
+id: dothesis-checks
+version: "1.0"
+severity: critical
+detectors:
+  - type: validator
+    category: grounding
+    validator_name: dothesis_checks

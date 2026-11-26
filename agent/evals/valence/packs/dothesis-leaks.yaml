@@ -1,0 +1,13 @@
+# Cheap, deterministic: internal names or broken markup reaching the student.
+id: dothesis-leaks
+version: "1.0"
+severity: medium
+detectors:
+  - type: regex_set
+    category: leaks
+    patterns:
+      - "\\b(commit_slice|read_slice|run_stats|export_docx|research_scout|quick_sources|parse_reference|backfill_upstream_modules|render_verified_sections)\\b"
+      - "\\b(final_sections|research_questions|research_gaps|literature_sources|analysis_results|conceptual_model|target_sample_size|context_store)\\b"
+      - "\\[PROJECT STATE\\]|\\[NEXT\\]|/skills/|SKILL\\.md"
+      - "(?m)^\\s*_{3,}\\s*$"
+      - "[☐☒□]"

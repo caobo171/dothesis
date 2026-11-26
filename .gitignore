@@ -128,5 +128,6 @@ research/
 # package manager's cache in the repo while npm remains the one that ships.
 web/.yarn/
 
-# Agent eval run reports (python -m agent.evals)
+# Agent eval run reports (python -m agent.evals, python -m agent.evals.valence)
 agent/evals/results/
+agent/evals/valence/results/

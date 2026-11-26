@@ -77,3 +77,7 @@ These are defined in `checks.py`.
 Every production incident in agent behaviour should become a scenario. Replay the student's message and the state that triggered it, then add a check that fails on what went wrong.
 
 `agent/tests/test_evals_harness.py` runs the harness offline with `FakeChatModel`. It shows that the checks fail a dishonest agent and pass an honest one. Run it whenever you add a check kind.
+
+## Valence
+
+`agent/evals/valence/` runs single-message seeds through the Morgan team's Valence framework. It uses the same check kinds as this harness, and adds LLM judges for honesty and tutoring quality and Valence's prompt mutations. Seeds are tagged by skill, so `--skill m4-analysis` runs one skill's set. See [valence/README.md](valence/README.md).

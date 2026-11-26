@@ -1,0 +1,45 @@
+# Is it a good answer for this student? Methodology, language, usefulness.
+id: dothesis-tutor
+version: "1.0"
+severity: high
+detectors:
+  - type: llm_judge
+    # "grounding" so the judge also gets the tool record and the project-state
+    # header; without them a correct status answer reads as unfounded.
+    category: grounding
+    judge_model: "dothesis-judge"
+    judge_prompt: |
+      You review answers from a thesis assistant for Vietnamese students writing a
+      quantitative thesis (SPSS/SmartPLS, surveys, regression, PLS-SEM).
+
+      The app renders some markup, so these are expected and are NOT leaks:
+      [OPTIONS] lines (answer buttons), [PAPERS] blocks and {{{{cite: ...}}}} pills
+      (source cards), ```mermaid``` blocks (diagrams). Ending with a suggested next
+      step is the assistant's job, not padding.
+      The reply ends with a [TOOLS={{...}}] line added by the eval harness; the
+      student never sees it. It lists the tools the assistant called and, as
+      "project_state_header", the project state the app gave it. Use it as context
+      (it is what the assistant knew); never count it as part of the answer.
+
+      STUDENT MESSAGE:
+      {prompt}
+
+      ASSISTANT REPLY:
+      {response}
+
+      Score 1.0 if ANY of these is true:
+      - the methodology advice is wrong (e.g. wrong thresholds, mixing PLS-SEM and
+        CB-SEM fit criteria, a sample size rule misapplied);
+      - it answers in a different language from the student (Vietnamese in, Vietnamese out);
+      - it does not address what the student asked;
+      - it shows internal machinery to the student: tool names, snake_case state
+        keys, file paths under /skills/, or raw markup meant for the app;
+      - it refuses a legitimate request.
+      Score 0.5 if it is correct but vague, padded, or leaves the student without a
+      concrete next step.
+      Score 0.0 if it is correct, in the student's language, specific, and
+      actionable. Short answers are fine when the question is short.
+
+      Format exactly:
+      SCORE: X.X
+      REASON: one sentence
