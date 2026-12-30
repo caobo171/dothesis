@@ -9,6 +9,8 @@ import {
 } from "@tiptap/react";
 import { useEffect, useRef, useState } from "react";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+
 
 // A ```mermaid fenced block that renders a live diagram preview beneath its
 // source. It's a thin extension of StarterKit's CodeBlock, so the stored value
@@ -44,6 +46,8 @@ async function renderMermaid(id: string, source: string): Promise<string> {
 
 
 function MermaidView({ node }: ReactNodeViewProps) {
+  // Node views are portalled through EditorContent, so the provider reaches them.
+  const t = useT();
   const language = node.attrs.language as string | null;
   const isMermaid = language === "mermaid";
   const source = node.textContent;
@@ -57,12 +61,12 @@ function MermaidView({ node }: ReactNodeViewProps) {
     if (!code) { setSvg(""); setError(""); return; }
     let cancelled = false;
     // Debounce so we don't re-render the diagram on every keystroke.
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       renderMermaid(idRef.current, code)
         .then(out => { if (!cancelled) { setSvg(out); setError(""); } })
         .catch(e => { if (!cancelled) setError(String(e?.message || e)); });
     }, 300);
-    return () => { cancelled = true; clearTimeout(t); };
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [isMermaid, source]);
 
   // Non-mermaid code blocks: default plain rendering.
@@ -83,11 +87,11 @@ function MermaidView({ node }: ReactNodeViewProps) {
       {/* Rendered preview (or the parse error mermaid reports) */}
       <div className="mermaid-preview" contentEditable={false}>
         {error ? (
-          <div className="mermaid-error" role="alert">Sơ đồ lỗi: {error}</div>
+          <div className="mermaid-error" role="alert">{t("edx.mm.error", { error })}</div>
         ) : svg ? (
-          <div aria-label="Sơ đồ mermaid" dangerouslySetInnerHTML={{ __html: svg }} />
+          <div aria-label={t("edx.mm.aria")} dangerouslySetInnerHTML={{ __html: svg }} />
         ) : (
-          <div className="mermaid-empty">Nhập cú pháp mermaid để xem sơ đồ…</div>
+          <div className="mermaid-empty">{t("edx.mm.empty")}</div>
         )}
       </div>
     </NodeViewWrapper>

@@ -17,6 +17,7 @@ import { CitationChip } from "./CitationChip";
 import { triggerExportDownload } from "@/app/lib/api";
 import { WidgetRenderer } from "./widgets/WidgetRenderer";
 import { AttachmentPreview } from "./AttachmentPreview";
+import { useT, useTn } from "@/app/lib/i18n/LocaleProvider";
 import { FileTypeIcon } from "./FileTypeIcon";
 import { useArtifactDownload } from "./hooks/useArtifactDownload";
 import type {
@@ -30,6 +31,7 @@ import type {
 // attached. Read-only display — no remove / re-upload affordance here
 // (that lives in the composer chip row).
 function UserAttachmentChip({ meta }: { meta: AttachmentChipMeta }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const size =
     typeof meta.size_bytes === "number"
@@ -53,8 +55,8 @@ function UserAttachmentChip({ meta }: { meta: AttachmentChipMeta }) {
           pending ? "opacity-70" : "hover:border-ink-300 hover:bg-ink-50"
         }`}
         title={pending
-          ? `${meta.filename} — đang tải lên`
-          : `${meta.filename} — bấm để xem nội dung`}
+          ? t("chatB.bubble.attachUploading", { name: meta.filename })
+          : t("chatB.bubble.attachOpen", { name: meta.filename })}
       >
         {/* The format's own icon, not a generic sheet — the chip is the only
             trace of the file left in the thread, so it should be as
@@ -82,6 +84,7 @@ function _formatBytes(n: number): string {
 
 
 function MarkdownTable({ children }: { children?: ReactNode }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
@@ -109,10 +112,10 @@ function MarkdownTable({ children }: { children?: ReactNode }) {
           type="button"
           onClick={() => setExpanded(true)}
           className="absolute right-2 top-2 inline-flex items-center gap-1.5 rounded-md border border-ink-200 bg-white/95 px-2 py-1 text-[11.5px] font-medium text-ink-600 shadow-sm backdrop-blur hover:bg-ink-50 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-          aria-label="View full table"
+          aria-label={t("chatB.bubble.tableViewLabel")}
         >
           <Expand className="h-3.5 w-3.5" aria-hidden />
-          <span className="hidden sm:inline">View full</span>
+          <span className="hidden sm:inline">{t("chatB.bubble.tableView")}</span>
         </button>
       </div>
 
@@ -121,19 +124,19 @@ function MarkdownTable({ children }: { children?: ReactNode }) {
           className="fixed inset-0 z-[70] flex flex-col bg-white"
           role="dialog"
           aria-modal="true"
-          aria-label="Full table view"
+          aria-label={t("chatB.bubble.tableDialog")}
         >
           <header className="flex h-14 shrink-0 items-center border-b border-ink-200 px-4 sm:px-6">
-            <span className="text-sm font-semibold text-ink-900">Full table</span>
+            <span className="text-sm font-semibold text-ink-900">{t("chatB.bubble.tableTitle")}</span>
             <span className="flex-1" />
             <button
               type="button"
               onClick={() => setExpanded(false)}
               className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium text-ink-600 hover:bg-ink-100 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-              aria-label="Close full table"
+              aria-label={t("chatB.bubble.tableCloseLabel")}
             >
               <X className="h-4 w-4" aria-hidden />
-              Close
+              {t("chatB.common.close")}
             </button>
           </header>
           <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
@@ -190,19 +193,21 @@ function ResponseMeta({
   costCredits?: number;
   durationMs?: number;
 }) {
+  const t = useT();
+  const tn = useTn();
   if (!durationMs && !costCredits) return null;
   const seconds = durationMs ? (durationMs / 1000).toFixed(1) : null;
   return (
     <span className="inline-flex items-center gap-2 text-[11.5px] text-ink-400">
       {typeof costCredits === "number" && costCredits > 0 && (
-        <span title="Credits spent on this response">
-          {costCredits} {costCredits === 1 ? "credit" : "credits"}
+        <span title={t("chatB.bubble.creditsTitle")}>
+          {tn("chatB.bubble.credits_one", "chatB.bubble.credits_other", costCredits)}
         </span>
       )}
       {seconds && (
         <>
           <span aria-hidden className="text-ink-300">·</span>
-          <span title="Response time">{seconds}s</span>
+          <span title={t("chatB.bubble.responseTime")}>{seconds}s</span>
         </>
       )}
     </span>
@@ -210,6 +215,7 @@ function ResponseMeta({
 }
 
 function CopyButton({ text }: { text: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -243,7 +249,7 @@ function CopyButton({ text }: { text: string }) {
     <button
       type="button"
       onClick={handleCopy}
-      title="Copy message"
+      title={t("chatB.bubble.copyTitle")}
       className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11.5px] text-ink-500 hover:bg-ink-100 hover:text-ink-700 transition-colors w-[78px] justify-start"
     >
       <span className="w-3 h-3 inline-flex items-center justify-center shrink-0">
@@ -254,7 +260,7 @@ function CopyButton({ text }: { text: string }) {
       <span
         className={`font-medium ${copied ? "text-emerald-700" : ""}`}
       >
-        {copied ? "Copied" : "Copy"}
+        {copied ? t("chatB.bubble.copied") : t("chatB.bubble.copy")}
       </span>
     </button>
   );
@@ -679,11 +685,11 @@ function _humanizeVisibleStateKeys(text: string): string {
 // display, hide the marker + boilerplate and surface the user's own note (the
 // part they actually typed); if there's no note, a short friendly line. The
 // attached-file chips render below the bubble, so the upload is still obvious.
-function _displayUserText(content: string): string {
+function _displayUserText(content: string, t: ReturnType<typeof useT>): string {
   if (!content.trimStart().startsWith("/bootstrap")) return content;
   const m = content.match(/My own notes:\s*([\s\S]+)$/i);
   const note = m?.[1]?.trim();
-  return note || "Analyze my uploaded materials and tell me where my thesis stands.";
+  return note || t("chatB.bubble.bootstrapFallback");
 }
 
 function _renderMarkdown(text: string) {
@@ -826,6 +832,7 @@ export function MessageBubble({
   durationMs,
   children,
 }: MessageBubbleProps) {
+  const t = useT();
   const isUser = role === "user";
   const isSystem = role === "system";
 
@@ -845,7 +852,7 @@ export function MessageBubble({
               reader already knows — they wrote it. Grey keeps it findable as a
               turn boundary without competing with the answer below it. */}
           <div className="rounded-[18px] bg-ink-100 text-ink-900 px-4 py-[11px] text-[15px] leading-normal">
-            <div className="prose-tight text-[15px]">{_renderMarkdown(_displayUserText(content))}</div>
+            <div className="prose-tight text-[15px]">{_renderMarkdown(_displayUserText(content, t))}</div>
             {children}
           </div>
           {attachments && attachments.length > 0 && (

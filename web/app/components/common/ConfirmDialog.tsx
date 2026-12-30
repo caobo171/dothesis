@@ -10,6 +10,8 @@ import {
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { Fragment, type ReactNode } from "react";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+
 type ConfirmDialogProps = {
   open: boolean;
   title: string;
@@ -26,13 +28,14 @@ export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   destructive = false,
   busy = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const t = useT();
   return (
     <Transition show={open} as={Fragment}>
       <Dialog as="div" className="relative z-50" onClose={busy ? () => {} : onCancel}>
@@ -80,7 +83,7 @@ export function ConfirmDialog({
                   disabled={busy}
                   className="rounded-xl border border-ink-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-ink-50 disabled:opacity-50 transition-colors"
                 >
-                  {cancelLabel}
+                  {cancelLabel ?? t("app.common.cancel")}
                 </button>
                 <button
                   type="button"
@@ -92,7 +95,7 @@ export function ConfirmDialog({
                       : "bg-primary-600 hover:bg-primary-700"
                   }`}
                 >
-                  {busy ? "Working…" : confirmLabel}
+                  {busy ? t("app.common.working") : confirmLabel ?? t("app.common.confirm")}
                 </button>
               </div>
             </DialogPanel>

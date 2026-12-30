@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { CheckCircle2, CircleDashed, Loader2, Lock, RotateCw, TriangleAlert, Zap } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+import type { MessageKey } from "@/app/lib/i18n/messages/en";
 
 /**
  * Full-screen analysis screen shown on top of the chat surface while (and just
@@ -18,23 +20,24 @@ import { Button } from "@/app/components/ui/button";
 
 const MODULES = ["M1", "M2", "M3", "M4", "M5"] as const;
 
-const MODULE_LABEL: Record<string, string> = {
-  M1: "Topic",
-  M2: "Literature",
-  M3: "Design",
-  M4: "Data Analysis",
+// M4 and M5 share the catalogue's full module names.
+const MODULE_LABEL: Record<string, MessageKey> = {
+  M1: "chatA.moduleShort.M1",
+  M2: "chatA.moduleShort.M2",
+  M3: "chatA.moduleShort.M3",
+  M4: "module.M4",
   // One writing step, not two: the discussion of findings is written INSIDE
   // the closing chapter rather than as a chapter of its own.
-  M5: "Conclusion",
+  M5: "module.M5",
 };
 
 type StatusKey = "done" | "in_progress" | "locked" | "not_started";
 
-const STATUS_META: Record<StatusKey, { label: string; icon: React.ReactNode; cls: string }> = {
-  done:         { label: "done",         icon: <CheckCircle2 className="w-4 h-4" />,  cls: "text-green-700 bg-green-50 border-green-200" },
-  in_progress:  { label: "in progress",  icon: <CircleDashed className="w-4 h-4" />,  cls: "text-primary-700 bg-primary-50 border-primary-200" },
-  locked:       { label: "locked",       icon: <Lock className="w-4 h-4" />,          cls: "text-ink-500 bg-ink-50 border-ink-200" },
-  not_started:  { label: "not started",  icon: <Lock className="w-4 h-4" />,          cls: "text-ink-500 bg-ink-50 border-ink-200" },
+const STATUS_META: Record<StatusKey, { label: MessageKey; icon: React.ReactNode; cls: string }> = {
+  done:         { label: "chatA.status.done", icon: <CheckCircle2 className="w-4 h-4" />,  cls: "text-green-700 bg-green-50 border-green-200" },
+  in_progress:  { label: "chatA.status.in_progress", icon: <CircleDashed className="w-4 h-4" />,  cls: "text-primary-700 bg-primary-50 border-primary-200" },
+  locked:       { label: "chatA.status.locked", icon: <Lock className="w-4 h-4" />,          cls: "text-ink-500 bg-ink-50 border-ink-200" },
+  not_started:  { label: "chatA.status.not_started", icon: <Lock className="w-4 h-4" />,          cls: "text-ink-500 bg-ink-50 border-ink-200" },
 };
 
 function statusKey(raw: string | undefined): StatusKey {
@@ -64,6 +67,7 @@ export function AnalysisOverlay({
   onRetry: () => void;
   outOfCredits?: boolean;
 }) {
+  const t = useT();
   return (
     <div className="fixed inset-0 z-50 bg-white/97 backdrop-blur-sm flex items-center justify-center px-6 overflow-y-auto">
       <div className="w-full max-w-lg py-10">
@@ -75,37 +79,34 @@ export function AnalysisOverlay({
             {outOfCredits ? (
               <>
                 <h2 className="text-[20px] font-extrabold font-serif text-ink-900 m-0">
-                  You're out of credits
+                  {t("chatA.outOfCredits.title")}
                 </h2>
                 <p className="text-[13px] text-ink-500 mt-1.5 max-w-sm mx-auto">
-                  Reading and analyzing your files needs credits. Your uploads are
-                  saved — top up and we'll pick up right here.
+                  {t("chatA.analysis.needCredits")}
                 </p>
                 <div className="flex flex-col gap-2 mt-6">
                   <Button asChild className="w-full">
-                    <Link href="/credit">Upgrade credits</Link>
+                    <Link href="/credit">{t("chatA.upgradeCredits")}</Link>
                   </Button>
                   <Button type="button" variant="ghost" onClick={onContinue} className="w-full">
-                    Continue to workspace
+                    {t("chatA.analysis.continue")}
                   </Button>
                 </div>
               </>
             ) : (
               <>
                 <h2 className="text-[20px] font-extrabold font-serif text-ink-900 m-0">
-                  We couldn't finish reading your files
+                  {t("chatA.analysis.failedTitle")}
                 </h2>
                 <p className="text-[13px] text-ink-500 mt-1.5 max-w-sm mx-auto">
-                  The analysis didn't complete, so nothing was saved yet. Your
-                  uploads are still here — try again, or continue and tell me about
-                  your thesis in chat.
+                  {t("chatA.analysis.failedBody")}
                 </p>
                 <div className="flex flex-col gap-2 mt-6">
                   <Button type="button" onClick={onRetry} className="w-full">
-                    <RotateCw className="w-4 h-4 mr-1.5" /> Try again
+                    <RotateCw className="w-4 h-4 mr-1.5" /> {t("chatA.analysis.tryAgain")}
                   </Button>
                   <Button type="button" variant="ghost" onClick={onContinue} className="w-full">
-                    Continue to workspace
+                    {t("chatA.analysis.continue")}
                   </Button>
                 </div>
               </>
@@ -117,10 +118,10 @@ export function AnalysisOverlay({
               <Loader2 className="w-6 h-6 animate-spin" />
             </span>
             <h2 className="text-[20px] font-extrabold font-serif text-ink-900 m-0">
-              Reading your files…
+              {t("chatA.analysis.reading")}
             </h2>
             <p className="text-[13px] text-ink-500 mt-1.5">
-              Working out which parts of your thesis are already covered.
+              {t("chatA.analysis.readingBody")}
             </p>
             {progress.length > 0 && (
               <div className="mt-5 text-left flex flex-col gap-1.5">
@@ -137,7 +138,7 @@ export function AnalysisOverlay({
           <div>
             <div className="text-center mb-6">
               <h2 className="text-[22px] font-extrabold font-serif text-ink-900 m-0">
-                Here's where your thesis stands
+                {t("chatA.analysis.stands")}
               </h2>
               {projectTitle && projectTitle !== "Untitled thesis" && (
                 <p className="text-[13px] text-ink-500 mt-1.5">{projectTitle}</p>
@@ -157,12 +158,12 @@ export function AnalysisOverlay({
                   >
                     <span className="text-[12px] font-bold text-ink-400 tabular-nums w-6">{m}</span>
                     <span className="flex-1 text-[14px] font-semibold text-ink-900">
-                      {MODULE_LABEL[m]}
+                      {t(MODULE_LABEL[m])}
                     </span>
                     <span
                       className={`inline-flex items-center gap-1.5 text-[12px] font-semibold px-2.5 py-1 rounded-full border ${meta.cls}`}
                     >
-                      {meta.icon} {meta.label}
+                      {meta.icon} {t(meta.label)}
                     </span>
                   </div>
                 );
@@ -171,14 +172,13 @@ export function AnalysisOverlay({
 
             {focus && (
               <p className="text-[13px] text-ink-600 mt-5 text-center">
-                <span className="font-semibold text-ink-900">Opening at {focus}</span> —{" "}
-                {MODULE_LABEL[focus] ?? focus}. It's a recommendation, not a wall —
-                jump anywhere from chat.
+                <span className="font-semibold text-ink-900">{t("chatA.analysis.openingAt", { focus })}</span> —{" "}
+                {t("chatA.analysis.openingNote", { module: MODULE_LABEL[focus] ? t(MODULE_LABEL[focus]) : focus })}
               </p>
             )}
 
             <Button type="button" onClick={onContinue} className="w-full mt-6">
-              Continue to workspace
+              {t("chatA.analysis.continue")}
             </Button>
           </div>
         )}

@@ -3,22 +3,35 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "./ds";
-import { BrandLockup, CTA_HREF, CTA_PRIMARY, LANDING_HREF, LOGIN_HREF } from "./shared";
+import { LocaleSwitcher } from "../../components/LocaleSwitcher";
+import { productLocale, type PageLocale } from "../../lib/i18n/language-names";
+import { useLandingCopy, useLandingLocale } from "../_lib/locale";
+import { LANDING_LINKS, landingPath, loginHref, signupHref } from "../_lib/paths";
+import { BrandLockup } from "./shared";
 
-// Anchors carry the /landing path because this Nav is also the blog shell's
-// header: a bare "#features" is a dead link on /blog/vi/... and scrolls the
-// landing page exactly the same way with the path in front.
-const LINKS: Array<[string, string]> = [
-  ["Features", `${LANDING_HREF}#features`],
-  ["Tools", `${LANDING_HREF}#tools`],
-  ["Pricing", `${LANDING_HREF}#pricing`],
-  ["FAQ", `${LANDING_HREF}#faq`],
-  // The only entry that leaves the marketing page. Kept last so the anchors
-  // still read as one group.
-  ["Blog", "/blog/vi"],
-];
+/**
+ * `languages` maps each language to this page's edition in it, for the language
+ * dropdown. The shell passes it because only the shell knows the counterpart of
+ * the page being read. Left out, it goes to the landing pages.
+ */
+export function Nav({
+  languages = LANDING_LINKS,
+}: { languages?: Partial<Record<PageLocale, string>> } = {}) {
+  const locale = useLandingLocale();
+  const c = useLandingCopy();
+  // Anchors carry the landing path because this Nav is also the blog shell's
+  // header, where a bare "#features" is a dead link.
+  const home = landingPath(locale);
+  const links: Array<[string, string]> = [
+    [c.nav.features, `${home}#features`],
+    [c.nav.tools, `${home}#tools`],
+    [c.nav.pricing, `${home}#pricing`],
+    [c.nav.faq, `${home}#faq`],
+    // The only entry that leaves the marketing page. Kept last so the anchors
+    // still read as one group.
+    [c.nav.blog, `/blog/${productLocale(locale)}`],
+  ];
 
-export function Nav() {
   // The bar only turns translucent once the page has actually moved; at rest it
   // is opaque white so the hero's indigo wash doesn't bleed through the logo.
   const [scrolled, setScrolled] = useState(false);
@@ -43,7 +56,7 @@ export function Nav() {
       }}
     >
       <div
-        className="lp-wrap"
+        className="lp-wrap lp-nav-bar"
         style={{
           height: 64,
           display: "flex",
@@ -56,22 +69,24 @@ export function Nav() {
           className="lp-nav-links"
           style={{ display: "flex", alignItems: "center", gap: 30 }}
         >
-          {LINKS.map(([label, href]) => (
+          {links.map(([label, href]) => (
             <a key={label} href={href} className="lp-navlink">
               {label}
             </a>
           ))}
         </nav>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div className="lp-nav-actions" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <LocaleSwitcher links={languages} current={locale} label={c.nav.language} compact />
           <a
-            href={LOGIN_HREF}
+            href={loginHref(locale)}
             className="lp-navlink"
-            style={{ display: "inline-block" }}
+            style={{ display: "inline-block", whiteSpace: "nowrap" }}
           >
-            Log in
+            {c.nav.login}
           </a>
-          <Button as="a" href={CTA_HREF} pill size="sm">
-            {CTA_PRIMARY}
+          <Button as="a" href={signupHref(locale)} pill size="sm">
+            <span className="lp-wide">{c.cta}</span>
+            <span className="lp-narrow">{c.nav.ctaShort}</span>
           </Button>
         </div>
       </div>

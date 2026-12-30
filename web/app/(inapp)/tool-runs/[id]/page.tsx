@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 
+import { LoadingText } from "@/app/components/common/LoadingText";
+
 import RunDetail from "../_components/RunDetail";
 
 /**
@@ -14,7 +16,7 @@ export default async function RunDetailPage(
 ) {
   const { id } = await params;
   return (
-    <Suspense fallback={<div className="text-ink-500">Loading…</div>}>
+    <Suspense fallback={<LoadingText />}>
       <RunDetail runId={id} />
     </Suspense>
   );

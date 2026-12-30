@@ -3,13 +3,14 @@ import "./globals.css";
 // in MessageBubble). Loaded once at the root so every rendered equation is styled.
 import "katex/dist/katex.min.css";
 import type { ReactNode } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Inter, JetBrains_Mono } from "next/font/google";
 
 import { SITE_ORIGIN } from "./blog/_lib/site";
 import { AuthProvider } from "./lib/auth-context";
 import { LocaleProvider } from "./lib/i18n/LocaleProvider";
-import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale } from "./lib/i18n/locale";
+import { HREFLANG, isPageLocale } from "./lib/i18n/language-names";
+import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_HEADER, isLocale } from "./lib/i18n/locale";
 
 // shadcn convention: load fonts via next/font (self-hosted, no FOUT) and
 // expose them as CSS variables. tailwind.config.ts wires --font-sans /
@@ -81,9 +82,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const cookieStore = await cookies();
   const raw = cookieStore.get(LOCALE_COOKIE)?.value;
   const locale = isLocale(raw) ? raw : DEFAULT_LOCALE;
+  // Pages whose URL names a language (/vi, /blog/en) must say so in the HTML a
+  // crawler reads, whatever cookie the reader carries. PinnedLocale does the
+  // same for the text inside them.
+  const pinned = (await headers()).get(LOCALE_HEADER);
 
   return (
-    <html lang={locale} className={`${fontSans.variable} ${fontMono.variable}`}>
+    <html lang={isPageLocale(pinned) ? HREFLANG[pinned] : locale} className={`${fontSans.variable} ${fontMono.variable}`}>
       <body className="bg-white text-ink-900 font-sans antialiased">
         <LocaleProvider initialLocale={locale} hasCookie={isLocale(raw)}>
           <AuthProvider>{children}</AuthProvider>

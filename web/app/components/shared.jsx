@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "./icons";
 import { useAuth } from "../lib/auth-context";
+import { useT } from "../lib/i18n/LocaleProvider";
 
 // ---------- Brand mark ----------
 export const BrandMark = ({ size = 38 }) => (
@@ -16,37 +17,41 @@ export const BrandMark = ({ size = 38 }) => (
   </div>
 );
 
-export const Brand = () => (
+export const Brand = () => {
+  const t = useT();
+  return (
   <Link href="/" className="brand" style={{ textDecoration: "none" }}>
     <BrandMark />
     <div className="brand-text">
       <div className="brand-name">Do<span className="accent">Thesis</span></div>
-      <div className="brand-tag">Draft with conviction</div>
+      <div className="brand-tag">{t("shell.tagline")}</div>
     </div>
   </Link>
-);
+  );
+};
 
 // ---------- Sidebar ----------
 // Billing/Affiliate intentionally omitted per MVP spec — re-add when billing lands.
 const NAV_ITEMS = [
-  { href: "/", label: "Dashboard", icon: "home" },
+  { href: "/", labelKey: "nav.dashboard", icon: "home" },
   // Wizard retired 2026-05-27 — chat UI is the primary entry point now.
-  { href: "/chat", label: "New Thesis", icon: "plus", badge: "AI" },
+  { href: "/chat", labelKey: "app.shell.newThesis", icon: "plus", badge: "AI" },
 ];
 
 export const Sidebar = () => {
   const path = usePathname();
+  const t = useT();
   return (
     <aside className="sidebar">
       <Brand />
       <nav className="nav">
-        <div className="nav-section">Workspace</div>
+        <div className="nav-section">{t("nav.workspace")}</div>
         {NAV_ITEMS.map((n) => {
           const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
           return (
             <Link key={n.href} href={n.href} className={`nav-item ${active ? "active" : ""}`}>
               <Icon name={n.icon} className="nav-icon" />
-              <span>{n.label}</span>
+              <span>{t(n.labelKey)}</span>
               {n.badge && <span className="nav-badge">{n.badge}</span>}
             </Link>
           );
@@ -57,28 +62,32 @@ export const Sidebar = () => {
   );
 };
 
-const HelpCard = () => (
+const HelpCard = () => {
+  const t = useT();
+  return (
   <div className="helpcard">
     <div className="q">?</div>
-    <h4>Need a hand?</h4>
-    <p>Prompts, exemplar theses, and shortcuts — all in one place.</p>
+    <h4>{t("app.shell.helpTitle")}</h4>
+    <p>{t("app.shell.helpBody")}</p>
     <a
       className="help-btn primary"
       href="https://github.com/federicodeponte/dothesis#readme"
       target="_blank"
       rel="noreferrer"
     >
-      Open Help Center
+      {t("app.shell.helpCenter")}
     </a>
     <a className="help-btn" href="mailto:cao.nguyen@wele-learn.com?subject=DoThesis%20help">
-      Contact a Writing Coach
+      {t("app.shell.coach")}
     </a>
   </div>
-);
+  );
+};
 
 // ---------- Topbar ----------
 export const Topbar = ({ crumbs = [], rightExtra }) => {
   const { user, logout } = useAuth();
+  const t = useT();
   const initials = (user?.email || "?").slice(0, 2).toUpperCase();
   return (
     <div className="topbar">
@@ -92,7 +101,7 @@ export const Topbar = ({ crumbs = [], rightExtra }) => {
       </div>
       <div className="topbar-right">
         {rightExtra}
-        <button className="iconbtn" aria-label="Notifications" type="button">
+        <button className="iconbtn" aria-label={t("app.shell.notifications")} type="button">
           <Icon name="bell" />
         </button>
         {user && (
@@ -105,7 +114,7 @@ export const Topbar = ({ crumbs = [], rightExtra }) => {
             <button
               className="iconbtn"
               style={{ width: 32, height: 32, marginLeft: 4 }}
-              aria-label="Sign out"
+              aria-label={t("shell.signOut")}
               onClick={logout}
               type="button"
             >
@@ -120,14 +129,15 @@ export const Topbar = ({ crumbs = [], rightExtra }) => {
 
 // ---------- Reusable building blocks ----------
 export const Badge = ({ status, children }) => {
+  const t = useT();
   const map = {
-    running: { cls: "run", label: "Running" },
-    pause: { cls: "pause", label: "Paused" },
-    ok: { cls: "ok", label: "Verified" },
-    done: { cls: "ok", label: "Done" },
-    failed: { cls: "stop", label: "Failed" },
-    stop: { cls: "stop", label: "Stopped" },
-    queued: { cls: "idle", label: "Queued" },
+    running: { cls: "run", label: t("app.shell.badgeRunning") },
+    pause: { cls: "pause", label: t("app.shell.badgePaused") },
+    ok: { cls: "ok", label: t("app.shell.badgeVerified") },
+    done: { cls: "ok", label: t("app.shell.badgeDone") },
+    failed: { cls: "stop", label: t("app.shell.badgeFailed") },
+    stop: { cls: "stop", label: t("app.shell.badgeStopped") },
+    queued: { cls: "idle", label: t("app.shell.badgeQueued") },
   };
   const def = map[status] || { cls: "idle", label: status };
   return (

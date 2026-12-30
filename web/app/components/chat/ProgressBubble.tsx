@@ -1,5 +1,7 @@
 import { Loader2 } from "lucide-react";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+
 /**
  * Live engine-progress indicator.
  *
@@ -45,6 +47,7 @@ export function ProgressBubble({
   progress: ProgressItem[];
   moduleTag?: string | null;
 }) {
+  const t = useT();
   // Deduped FIRST, then windowed — windowing first would spend the window on
   // repeats and hide the distinct steps behind them.
   const all = dedupeProgress(progress);
@@ -69,7 +72,7 @@ export function ProgressBubble({
         data-testid="progress-line-current"
       >
         <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden />
-        <span className="truncate">{last ? last.message : "Đang xử lý…"}</span>
+        <span className="truncate">{last ? last.message : t("chatB.progress.working")}</span>
       </div>
       {visible.length > 1 && (
         <div

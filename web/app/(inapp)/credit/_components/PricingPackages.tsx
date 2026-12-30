@@ -121,9 +121,9 @@ export function PricingPackages({ onSuccess }: { onSuccess?: () => void }) {
         window.location.href = res.checkout_url;
         return;
       }
-      setErr("Checkout could not be started (Polar may not be configured).");
+      setErr(t("app.pay.polarNotStarted"));
     } catch (e: any) {
-      setErr(e?.message || "Checkout failed.");
+      setErr(e?.message || t("app.pay.checkoutFailed"));
     } finally {
       setBusy(null);
     }
@@ -142,9 +142,9 @@ export function PricingPackages({ onSuccess }: { onSuccess?: () => void }) {
         window.location.href = res.approval_url;
         return;
       }
-      setErr("PayPal checkout could not be started.");
+      setErr(t("app.pay.paypalNotStarted"));
     } catch (e: any) {
-      setErr(e?.message || "PayPal checkout failed.");
+      setErr(e?.message || t("app.pay.paypalFailed"));
     } finally {
       setBusy(null);
     }
@@ -160,7 +160,7 @@ export function PricingPackages({ onSuccess }: { onSuccess?: () => void }) {
       });
       setSepay(res);
     } catch (e: any) {
-      setErr(e?.message || "Could not start SePay transfer.");
+      setErr(e?.message || t("app.pay.sepayFailed"));
     } finally {
       setBusy(null);
     }
@@ -367,7 +367,7 @@ function SepayModal({
           type="button"
           onClick={onClose}
           className="absolute right-3 top-3 text-ink-400 hover:text-ink-700"
-          aria-label="Close"
+          aria-label={t("app.common.close")}
         >
           <X className="h-5 w-5" />
         </button>
@@ -382,7 +382,7 @@ function SepayModal({
           <>
             <div className="mt-4 flex justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={intent.qr_url} alt="SePay QR" className="h-56 w-56 rounded-lg border border-ink-100" />
+              <img src={intent.qr_url} alt={t("app.pay.qrAlt")} className="h-56 w-56 rounded-lg border border-ink-100" />
             </div>
             <dl className="mt-4 space-y-1 text-sm">
               <Row label={t("credit.sepay.bank")} value={intent.bank_name || intent.bank_code} />

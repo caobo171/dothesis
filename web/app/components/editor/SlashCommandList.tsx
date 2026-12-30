@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
 import type { SlashItem } from "./extensions/SlashCommand";
 
 
@@ -28,6 +29,8 @@ type Props = {
 // scrolled into view so long lists stay navigable.
 export const SlashCommandList = forwardRef<SlashCommandListHandle, Props>(
   function SlashCommandList({ items, command }, ref) {
+    // Reaches the provider because ReactRenderer portals through EditorContent.
+    const t = useT();
     const [selected, setSelected] = useState(0);
     const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -65,7 +68,7 @@ export const SlashCommandList = forwardRef<SlashCommandListHandle, Props>(
     if (items.length === 0) {
       return (
         <div className="w-64 rounded-xl border border-ink-200 bg-white shadow-lg p-3 text-[12.5px] text-ink-500">
-          No matching blocks
+          {t("edx.slash.none")}
         </div>
       );
     }
@@ -90,10 +93,10 @@ export const SlashCommandList = forwardRef<SlashCommandListHandle, Props>(
             </span>
             <span className="min-w-0">
               <span className="block text-[13px] font-semibold text-ink-900 leading-tight">
-                {item.title}
+                {t(item.titleKey)}
               </span>
               <span className="block text-[11.5px] text-ink-500 leading-tight mt-0.5 truncate">
-                {item.subtitle}
+                {t(item.subtitleKey)}
               </span>
             </span>
           </button>

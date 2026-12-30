@@ -21,9 +21,12 @@ import { ClaimReviewMark } from "./extensions/ClaimReviewMark";
 import { SelectionToolbar, type RewriteKind } from "./SelectionToolbar";
 import { CitePopover } from "./CitePopover";
 import { TranslateMenu } from "./TranslateMenu";
-import { PendingEditRibbon, type PendingEdit } from "./PendingEditRibbon";
+import { PendingEditRibbon, SOURCE_LABEL_KEYS, type PendingEdit } from "./PendingEditRibbon";
 import { buildOffsetMap, offsetToPos, posToOffset, previewOffsetToStored } from "./markdownOffset";
 import { apiFetch, apiPostStream, ApiError } from "@/app/lib/api";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+import { translate, type TParams } from "@/app/lib/i18n/locale";
+import type { MessageKey } from "@/app/lib/i18n/messages/en";
 import type { ClaimSuggestion } from "./ClaimConfidencePanel";
 
 
@@ -75,8 +78,12 @@ type Props = {
   onClaimDecision?: (suggestion: ClaimSuggestion, action: "accept" | "reject") => Promise<void>;
 };
 
-export async function syncChapterForInlineAction({ projectId, chapterName, prose, fingerprint }: {
+export async function syncChapterForInlineAction({
+  projectId, chapterName, prose, fingerprint,
+  t = (key, params) => translate("vi", key, params),
+}: {
   projectId: string; chapterName: string; prose: string; fingerprint?: string;
+  t?: (key: MessageKey, params?: TParams) => string;
 }) {
   try {
     return await apiFetch(`/projects/${projectId}/m5/chapters/${chapterName}`, {
@@ -88,7 +95,7 @@ export async function syncChapterForInlineAction({ projectId, chapterName, prose
     const chapters = await apiFetch(`/projects/${projectId}/m5/chapters`, { method: "POST" }) as Record<string, { prose?: string; document_fingerprint?: string }>;
     const latest = chapters?.[chapterName];
     if (!latest || latest.prose !== prose || !latest.document_fingerprint) {
-      throw new Error("Bản trên máy chủ đã có nội dung khác. Hãy tải lại chương rồi chọn lại đoạn cần xử lý.");
+      throw new Error(t("edx.ce.staleServer"));
     }
     return latest;
   }
@@ -141,6 +148,10 @@ export function ChapterEditor({
   // handler without re-creating the editor.
   const citationClickRef = useRef(onCitationClick);
   citationClickRef.current = onCitationClick;
+  const t = useT();
+  // The editor is built once; extensions read the current language through this.
+  const tRef = useRef(t);
+  tRef.current = t;
   const claimSuggestionsRef = useRef(claimSuggestions);
   claimSuggestionsRef.current = claimSuggestions;
   const mediaRef = useRef(media);
@@ -196,11 +207,12 @@ export function ChapterEditor({
     // live diagram preview.
     extensions: [
       StarterKit.configure({ codeBlock: false }),
-      Markdown.configure({ html: false }), AiPending, AiProcessing, CitationMark, SlashCommand,
+      Markdown.configure({ html: false }), AiPending, AiProcessing, CitationMark,
+      SlashCommand.configure({ getT: () => tRef.current }),
       FigureBlock.configure({ inline: false, allowBase64: true }),
       Table.configure({ resizable: true }), TableRow, TableHeader, TableCell,
-      MermaidBlock, DtPlaceholder.configure({ availableKinds: renderableTokens }),
-      RenderedArtifactBlock, CitationHighlight, ClaimReviewMark,
+      MermaidBlock, DtPlaceholder.configure({ availableKinds: renderableTokens, getT: () => tRef.current }),
+      RenderedArtifactBlock.configure({ getT: () => tRef.current }), CitationHighlight, ClaimReviewMark,
     ],
     // Apply prose styling + suppress the browser's default focus outline on the
     // contenteditable node itself. Putting the class here (not on EditorContent)
@@ -287,6 +299,13 @@ export function ChapterEditor({
     immediatelyRender: typeof window !== "undefined",
   });
 
+  // Decorations are only recomputed on a transaction, so nudge the view when
+  // the language changes. It edits nothing, so onUpdate stays quiet.
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    editor.view.dispatch(editor.state.tr);
+  }, [editor, t]);
+
   // Report the chapter as the SERVER has it, once the editor has parsed it.
   // Not `initialProse` directly: TipTap re-serialises the markdown on the way
   // back out, so every future edit is compared against the round-tripped form.
@@ -320,7 +339,7 @@ export function ChapterEditor({
     // it waited, keep that local work visible and let the normal fingerprint
     // conflict protect it rather than replacing the student's newer prose.
     if (current !== serverProseRef.current) {
-      setInlineAction({ state: "error", message: "Đề xuất đã được chấp nhận trên máy chủ, nhưng chương này có nội dung mới cục bộ. Nội dung cục bộ được giữ nguyên; hãy tải lại hoặc đối chiếu trước khi lưu." });
+      setInlineAction({ state: "error", message: tRef.current("edx.ce.acceptedLocalChanges") });
       return;
     }
     const displayed = mediaRef.current.reduce(
@@ -413,19 +432,19 @@ export function ChapterEditor({
       const from = offsetToPos(offsetMap, docSize, fromOffset);
       const to = offsetToPos(offsetMap, docSize, toOffset);
       if (from < to && to <= docSize) {
-        transaction = transaction.addMark(from, to, markType.create({ suggestionId: suggestion.id, actionable: suggestion.actionable }));
+        transaction = transaction.addMark(from, to, markType.create({ suggestionId: suggestion.id, actionable: suggestion.actionable, label: t("edx.ce.claimOpen") }));
       }
     }
     if (transaction.docChanged || transaction.steps.length) editor.view.dispatch(transaction);
     if (activeClaim && !claimSuggestions.some(item => item.id === activeClaim.id && item.status === "pending")) setActiveClaim(null);
-  }, [activeClaim, claimSuggestions, editor]);
+  }, [activeClaim, claimSuggestions, editor, t]);
 
   // Action handlers — each one captures the current selection then POSTs the relevant endpoint.
   const _withSelection = useCallback(async (kind: "paraphrase" | "translate" | "cite" | "proofread" | "improve" | "humanize" | "expand" | "shorten", body: any) => {
     if (actionInFlight.current) return;
     const sel = selectionRef.current;
     if (!sel && kind !== "cite") {
-      setInlineAction({ state: "error", message: "Hãy chọn đoạn văn cần chỉnh sửa rồi thử lại." });
+      setInlineAction({ state: "error", message: t("edx.ce.selectFirst") });
       return;
     }
     if (!editor) return;
@@ -463,7 +482,7 @@ export function ChapterEditor({
       const first = canonicalMarkdown.indexOf(sel.text);
       const unique = first >= 0 && canonicalMarkdown.indexOf(sel.text, first + 1) === -1;
       if (!unique) {
-        setInlineAction({ state: "error", message: "Không xác định được chính xác đoạn đã chọn. Hãy chọn lại một đoạn ngắn hơn rồi thử lại." });
+        setInlineAction({ state: "error", message: t("edx.ce.ambiguous") });
         return;
       }
       fromOffset = first;
@@ -478,7 +497,7 @@ export function ChapterEditor({
     }
     actionInFlight.current = true;
     setStreamingDraft("");
-    setInlineAction({ state: "loading", message: "Đang xử lý đoạn đã chọn bằng AI…" });
+    setInlineAction({ state: "loading", message: t("edx.ce.working") });
     try {
       // The editor serializer normalises markdown and the student may also have
       // unsaved changes. Persist this exact canonical string first so the next
@@ -488,7 +507,7 @@ export function ChapterEditor({
       // The chapter may have been saved by the document-level Save or a claim
       // acceptance after this TipTap instance mounted. A stale revision is
       // refreshed only when the exact canonical prose still agrees.
-      const patched = await syncChapterForInlineAction({ projectId, chapterName, prose: canonicalMarkdown, fingerprint: fingerprintRef.current });
+      const patched = await syncChapterForInlineAction({ projectId, chapterName, prose: canonicalMarkdown, fingerprint: fingerprintRef.current, t });
       // A user may keep typing while the PATCH is in flight. Those new words
       // have no stable offset yet, so never create a proposal against them.
       if (lastEmittedProseRef.current !== canonicalMarkdown) {
@@ -497,7 +516,7 @@ export function ChapterEditor({
         // The direct PATCH did land. Keep its revision as the base for the
         // newer local draft so a later global Save can safely build on it.
         onServerBaseline?.(canonicalMarkdown, fingerprintRef.current);
-        setInlineAction({ state: "error", message: "Nội dung đã thay đổi khi đang chuẩn bị đề xuất. Chọn lại đoạn văn rồi thử lại." });
+        setInlineAction({ state: "error", message: t("edx.ce.changedWhilePreparing") });
         return;
       }
       serverProseRef.current = canonicalMarkdown;
@@ -535,11 +554,11 @@ export function ChapterEditor({
     } catch (e) {
       // Keep the selection intact so the student can retry, but never turn a
       // server failure into a button that appears to do nothing.
-      const message = e instanceof Error ? e.message : "Không thể xử lý đoạn đã chọn.";
+      const message = e instanceof Error ? e.message : t("edx.ce.actionFailed");
       setInlineAction({
         state: "error",
         message,
-        ...(message.startsWith("Bản trên máy chủ đã có nội dung khác") ? { action: "reload_chapter" as const } : {}),
+        ...(message === t("edx.ce.staleServer") ? { action: "reload_chapter" as const } : {}),
       });
       setStreamingDraft("");
     } finally {
@@ -547,7 +566,7 @@ export function ChapterEditor({
       if (mark) editor.view.dispatch(editor.state.tr.removeMark(0, editor.state.doc.content.size, mark));
       actionInFlight.current = false;
     }
-  }, [projectId, chapterName, editor, onPendingMutate, onServerProse, onServerBaseline]);
+  }, [projectId, chapterName, editor, onPendingMutate, onServerProse, onServerBaseline, t]);
 
   // Accept: POST to server. If 409 (stale conflict), mark the ribbon as stale
   // instead of removing it — user must "Discard" rather than "Accept".
@@ -585,7 +604,7 @@ export function ChapterEditor({
           ? accepted.document_fingerprint : fingerprintRef.current;
         onServerProse?.(canonical, fingerprintRef.current);
       } else if (nextProse !== null) {
-        setInlineAction({ state: "error", message: "Đề xuất đã được chấp nhận trên máy chủ, nhưng chương này có nội dung mới cục bộ. Nội dung cục bộ được giữ nguyên; hãy tải lại hoặc đối chiếu trước khi lưu." });
+        setInlineAction({ state: "error", message: tRef.current("edx.ce.acceptedLocalChanges") });
       }
       if (activePendingEdit?.id === editId) setActivePendingEdit(null);
       onPendingMutate();
@@ -595,12 +614,12 @@ export function ChapterEditor({
       if (e instanceof ApiError && e.status === 409) {
         setStaleIds(prev => new Set(prev).add(editId));
       } else {
-        setInlineAction({ state: "error", message: e instanceof Error ? e.message : "Không thể chấp nhận đề xuất." });
+        setInlineAction({ state: "error", message: e instanceof Error ? e.message : t("edx.acceptFailed") });
       }
     } finally {
       setBusyEditIds(prev => { const next = new Set(prev); next.delete(editId); return next; });
     }
-  }, [projectId, chapterName, editor, busyEditIds, onPendingMutate, onServerProse, activePendingEdit]);
+  }, [projectId, chapterName, editor, busyEditIds, onPendingMutate, onServerProse, activePendingEdit, t]);
 
   // Reject: POST to server, then clear any stale flag for this edit.
   const handleReject = useCallback(async (editId: string) => {
@@ -620,11 +639,11 @@ export function ChapterEditor({
       onPendingMutate();
     } catch (e) {
       // Keep the ribbon so the student can retry, and make the failure visible.
-      setInlineAction({ state: "error", message: e instanceof Error ? e.message : "Không thể bỏ đề xuất." });
+      setInlineAction({ state: "error", message: e instanceof Error ? e.message : t("edx.rejectFailed") });
     } finally {
       setBusyEditIds(prev => { const next = new Set(prev); next.delete(editId); return next; });
     }
-  }, [projectId, chapterName, busyEditIds, onPendingMutate, activePendingEdit]);
+  }, [projectId, chapterName, busyEditIds, onPendingMutate, activePendingEdit, t]);
 
   const handleRetry = useCallback(async (edit: PendingEdit) => {
     if (edit.source === "chat_rewrite" || actionInFlight.current) return;
@@ -645,7 +664,7 @@ export function ChapterEditor({
     const retryFingerprint = edit.metadata?.document_fingerprint || fingerprintRef.current;
     if (retryFingerprint) body.expected_document_fingerprint = retryFingerprint;
     actionInFlight.current = true;
-    setInlineAction({ state: "loading", message: "Đang lập kế hoạch và tạo lại đề xuất…" });
+    setInlineAction({ state: "loading", message: t("edx.ce.regenerating") });
     try {
       // Create the replacement first. If generation fails, the existing
       // proposal remains reviewable instead of disappearing.
@@ -659,11 +678,11 @@ export function ChapterEditor({
       setInlineAction(null);
       onPendingMutate();
     } catch (e) {
-      setInlineAction({ state: "error", message: e instanceof Error ? e.message : "Không thể tạo lại đề xuất." });
+      setInlineAction({ state: "error", message: e instanceof Error ? e.message : t("edx.ce.regenerateFailed") });
     } finally {
       actionInFlight.current = false;
     }
-  }, [projectId, chapterName, defaultTargetLang, onPendingMutate]);
+  }, [projectId, chapterName, defaultTargetLang, onPendingMutate, t]);
 
   const decideActiveClaim = useCallback(async (suggestion: ClaimSuggestion, action: "accept" | "reject") => {
     if (!onClaimDecision || busyClaim) return;
@@ -672,19 +691,19 @@ export function ChapterEditor({
       await onClaimDecision(suggestion, action);
       setActiveClaim(null);
     } catch (error) {
-      setInlineAction({ state: "error", message: error instanceof Error ? error.message : "Không thể cập nhật đề xuất citation." });
+      setInlineAction({ state: "error", message: error instanceof Error ? error.message : t("edx.ce.claimUpdateFailed") });
     } finally {
       setBusyClaim(null);
     }
-  }, [busyClaim, onClaimDecision]);
+  }, [busyClaim, onClaimDecision, t]);
 
   const reloadChapterFromServer = useCallback(async () => {
     if (!editor) return;
-    setInlineAction({ state: "loading", message: "Đang tải bản chương mới nhất…" });
+    setInlineAction({ state: "loading", message: t("edx.ce.loadingChapter") });
     try {
       const chapters = await apiFetch(`/projects/${projectId}/m5/chapters`, { method: "POST" }) as Record<string, { prose?: string; document_fingerprint?: string }>;
       const latest = chapters?.[chapterName];
-      if (!latest || typeof latest.prose !== "string") throw new Error("Không tải được chương mới nhất.");
+      if (!latest || typeof latest.prose !== "string") throw new Error(t("edx.ce.loadChapterFailed"));
       const displayed = mediaRef.current.reduce(
         (prose, item) => prose.split(`](${item.source})`).join(`](${item.preview_url})`),
         latest.prose,
@@ -698,11 +717,11 @@ export function ChapterEditor({
       serverProseRef.current = canonical;
       fingerprintRef.current = latest.document_fingerprint ?? fingerprintRef.current;
       onServerProse?.(canonical, fingerprintRef.current);
-      setInlineAction({ state: "success", message: "Đã tải bản chương mới nhất. Hãy chọn lại đoạn cần xử lý." });
+      setInlineAction({ state: "success", message: t("edx.ce.chapterLoaded") });
     } catch (error) {
-      setInlineAction({ state: "error", message: error instanceof Error ? error.message : "Không tải được chương mới nhất.", action: "reload_chapter" });
+      setInlineAction({ state: "error", message: error instanceof Error ? error.message : t("edx.ce.loadChapterFailed"), action: "reload_chapter" });
     }
-  }, [chapterName, editor, onServerProse, projectId]);
+  }, [chapterName, editor, onServerProse, projectId, t]);
 
   // Bind the shared toolbar to this chapter when it's ready and whenever it
   // gains focus, so formatting acts on the chapter the caret is actually in.
@@ -732,28 +751,28 @@ export function ChapterEditor({
         const suggestion = claimSuggestions.find(item => item.id === activeClaim.id);
         if (!suggestion) return null;
         return (
-          <aside role="dialog" aria-label="Đề xuất citation" className="fixed top-1/2 z-[85] flex max-h-[calc(100vh-2rem)] w-[min(620px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-[0_24px_70px_rgba(24,31,50,0.22)]"
+          <aside role="dialog" aria-label={t("edx.ce.claimDialog")} className="fixed top-1/2 z-[85] flex max-h-[calc(100vh-2rem)] w-[min(620px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-[0_24px_70px_rgba(24,31,50,0.22)]"
             style={{ left: activeClaim.left }}>
             <div className="flex shrink-0 items-start justify-between gap-4 border-b border-ink-100 px-5 py-4">
-              <div className="min-w-0"><p className="m-0 flex items-center gap-2 text-sm font-semibold text-ink-900"><span className="h-2.5 w-2.5 rounded-full bg-red-500" />{suggestion.actionable ? "Chưa có bằng chứng" : "Cần xem xét thêm"}</p>
+              <div className="min-w-0"><p className="m-0 flex items-center gap-2 text-sm font-semibold text-ink-900"><span className="h-2.5 w-2.5 rounded-full bg-red-500" />{suggestion.actionable ? t("edx.cc.class.unsupported") : t("edx.ce.needsReview")}</p>
                 <p className="mb-0 mt-2 text-[13px] leading-5 text-ink-600">{suggestion.rationale_vi}</p></div>
-              <button type="button" onClick={() => setActiveClaim(null)} aria-label="Đóng đề xuất" className="shrink-0 rounded-lg p-1.5 text-ink-400 hover:bg-ink-50 hover:text-ink-800"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setActiveClaim(null)} aria-label={t("edx.ce.closeSuggestion")} className="shrink-0 rounded-lg p-1.5 text-ink-400 hover:bg-ink-50 hover:text-ink-800"><X className="h-4 w-4" /></button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
-              {suggestion.source && <section aria-label="Nguồn tham khảo"><p className="m-0 text-xs font-semibold text-ink-800">Nguồn tham khảo</p>
+              {suggestion.source && <section aria-label={t("edx.ce.reference")}><p className="m-0 text-xs font-semibold text-ink-800">{t("edx.ce.reference")}</p>
                 <div className="mt-3 rounded-xl border border-ink-200 bg-ink-50/70 p-4">
-                  <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[.04em] text-ink-500"><span>Bài báo</span>{suggestion.source.verified && <span className="inline-flex items-center gap-1 text-emerald-700"><ShieldCheck className="h-3.5 w-3.5" />Đã xác minh</span>}{suggestion.evidence?.kind === "full_text" && <span className="text-primary-700">Có toàn văn</span>}</div>
+                  <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[.04em] text-ink-500"><span>{t("edx.ce.paper")}</span>{suggestion.source.verified && <span className="inline-flex items-center gap-1 text-emerald-700"><ShieldCheck className="h-3.5 w-3.5" />{t("edx.ce.verified")}</span>}{suggestion.evidence?.kind === "full_text" && <span className="text-primary-700">{t("edx.ce.fullTextAvailable")}</span>}</div>
                   <p className="mb-0 mt-3 text-sm font-semibold leading-5 text-ink-900">{suggestion.source.title}</p>
                   <p className="mb-0 mt-1 text-xs text-ink-500">{suggestion.source.authors?.join(", ")}{suggestion.source.year ? ` · ${suggestion.source.year}` : ""}{suggestion.source.venue ? ` · ${suggestion.source.venue}` : ""}</p>
                   {suggestion.evidence?.text && <blockquote className="mb-0 mt-3 border-l-2 border-primary-300 pl-3 text-xs leading-5 text-ink-600">{suggestion.evidence.text}</blockquote>}
-                  {claimSourceUrl(suggestion) && <a href={claimSourceUrl(suggestion)} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-primary-700 hover:underline"><BookOpen className="h-3.5 w-3.5" />Mở nguồn <ExternalLink className="h-3 w-3" /></a>}
+                  {claimSourceUrl(suggestion) && <a href={claimSourceUrl(suggestion)} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-primary-700 hover:underline"><BookOpen className="h-3.5 w-3.5" />{t("edx.openSource")} <ExternalLink className="h-3 w-3" /></a>}
                 </div>
               </section>}
-              {suggestion.proposed_text && <section className="mt-4"><p className="m-0 text-xs font-semibold text-ink-800">Nội dung sau khi chấp nhận</p><p className="mb-0 mt-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-900">{suggestion.proposed_text}</p></section>}
+              {suggestion.proposed_text && <section className="mt-4"><p className="m-0 text-xs font-semibold text-ink-800">{t("edx.ce.afterAccept")}</p><p className="mb-0 mt-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs leading-5 text-emerald-900">{suggestion.proposed_text}</p></section>}
             </div>
             <div className="flex shrink-0 items-center justify-end gap-2 border-t border-ink-100 bg-white px-5 py-3.5">
-              <button type="button" disabled={busyClaim === suggestion.id} onClick={() => void decideActiveClaim(suggestion, "reject")} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-ink-700 hover:bg-ink-50 disabled:opacity-45"><X className="h-4 w-4" />Bỏ qua</button>
-              <button type="button" disabled={!suggestion.actionable || busyClaim === suggestion.id} onClick={() => void decideActiveClaim(suggestion, "accept")} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-45"><Check className="h-4 w-4" />{busyClaim === suggestion.id ? "Đang áp dụng…" : "Chấp nhận"}</button>
+              <button type="button" disabled={busyClaim === suggestion.id} onClick={() => void decideActiveClaim(suggestion, "reject")} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-ink-700 hover:bg-ink-50 disabled:opacity-45"><X className="h-4 w-4" />{t("edx.skip")}</button>
+              <button type="button" disabled={!suggestion.actionable || busyClaim === suggestion.id} onClick={() => void decideActiveClaim(suggestion, "accept")} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-45"><Check className="h-4 w-4" />{busyClaim === suggestion.id ? t("edx.applying") : t("edx.accept")}</button>
             </div>
           </aside>
         );
@@ -840,7 +859,7 @@ export function ChapterEditor({
           )}
           <div className="min-w-0 flex-1">
             <div className={inlineAction.state === "loading" && !streamingDraft ? "animate-pulse motion-reduce:animate-none" : ""}>
-              {streamingDraft ? "AI đang viết bản đề xuất…" : inlineAction.message}
+              {streamingDraft ? t("edx.ce.drafting") : inlineAction.message}
             </div>
             {inlineAction.state === "loading" && streamingDraft && (
               <div data-testid="streaming-rewrite-draft" className="mt-2 max-h-36 overflow-y-auto whitespace-pre-wrap rounded-xl bg-primary-50/70 px-3 py-2 text-sm leading-6 text-ink-800">
@@ -854,7 +873,7 @@ export function ChapterEditor({
               onClick={() => void reloadChapterFromServer()}
               className="ml-auto shrink-0 rounded-lg bg-red-700 px-3 py-1.5 font-semibold text-white hover:bg-red-800 active:translate-y-px"
             >
-              Tải lại chương
+              {t("edx.ce.reload")}
             </button>
           )}
           {inlineAction.state !== "loading" && !inlineAction.action && (
@@ -863,7 +882,7 @@ export function ChapterEditor({
               onClick={() => setInlineAction(null)}
               className="ml-4 shrink-0 rounded px-2 py-1 font-medium hover:bg-black/5 active:translate-y-px"
             >
-              Đóng
+              {t("edx.close")}
             </button>
           )}
         </div>
@@ -871,7 +890,7 @@ export function ChapterEditor({
 
       {activePendingEdit && typeof document !== "undefined" && createPortal(
         <aside
-          aria-label="Duyệt đề xuất AI"
+          aria-label={t("edx.ce.reviewAria")}
           className="fixed bottom-4 left-1/2 z-[95] w-[min(900px,calc(100vw-2rem))] -translate-x-1/2"
         >
           {activeReviewExpanded && (
@@ -887,14 +906,14 @@ export function ChapterEditor({
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-ink-200 bg-white/95 p-2.5 shadow-[0_18px_55px_rgba(24,31,50,0.20)] backdrop-blur">
-            <span className="rounded-lg bg-primary-50 px-3 py-2 text-sm font-semibold capitalize text-primary-700">{(activePendingEdit.source || "AI edit").replace("_", " ")}</span>
+            <span className="rounded-lg bg-primary-50 px-3 py-2 text-sm font-semibold text-primary-700">{t(SOURCE_LABEL_KEYS[activePendingEdit.source] ?? "edx.source.ai_edit")}</span>
             <button type="button" aria-expanded={activeReviewExpanded} onClick={() => setActiveReviewExpanded(value => !value)} className="rounded-lg px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50">
-              {activeReviewExpanded ? "Ẩn thay đổi" : "Xem thay đổi"}
+              {activeReviewExpanded ? t("edx.ce.hideChanges") : t("edx.ce.showChanges")}
             </button>
             <div className="ml-auto flex items-center gap-2">
-              <button type="button" disabled={busyEditIds.has(activePendingEdit.id)} onClick={() => void handleReject(activePendingEdit.id)} className="rounded-lg px-3 py-2 text-sm font-semibold text-ink-600 hover:bg-red-50 hover:text-red-700 disabled:opacity-50">Bỏ</button>
-              <button type="button" disabled={busyEditIds.has(activePendingEdit.id)} onClick={() => void handleAccept(activePendingEdit.id)} className="inline-flex items-center gap-1.5 rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"><Check className="h-4 w-4" />Chấp nhận</button>
-              <button type="button" aria-label="Đóng thanh duyệt" onClick={() => setActivePendingEdit(null)} className="rounded-lg p-2 text-ink-400 hover:bg-ink-50 hover:text-ink-800"><X className="h-4 w-4" /></button>
+              <button type="button" disabled={busyEditIds.has(activePendingEdit.id)} onClick={() => void handleReject(activePendingEdit.id)} className="rounded-lg px-3 py-2 text-sm font-semibold text-ink-600 hover:bg-red-50 hover:text-red-700 disabled:opacity-50">{t("edx.discardShort")}</button>
+              <button type="button" disabled={busyEditIds.has(activePendingEdit.id)} onClick={() => void handleAccept(activePendingEdit.id)} className="inline-flex items-center gap-1.5 rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"><Check className="h-4 w-4" />{t("edx.accept")}</button>
+              <button type="button" aria-label={t("edx.ce.closeReviewBar")} onClick={() => setActivePendingEdit(null)} className="rounded-lg p-2 text-ink-400 hover:bg-ink-50 hover:text-ink-800"><X className="h-4 w-4" /></button>
             </div>
           </div>
         </aside>,
@@ -902,9 +921,9 @@ export function ChapterEditor({
       )}
 
       {pendingEdits.length > 0 && (
-        <section className="mt-8 space-y-4 border-t border-ink-100 pt-6" aria-label="AI edit proposals">
+        <section className="mt-8 space-y-4 border-t border-ink-100 pt-6" aria-label={t("edx.ce.proposals")}>
           <div className="flex items-center justify-between">
-            <div><p className="text-sm font-semibold text-ink-900">AI edit proposals</p><p className="mt-0.5 text-xs text-ink-400">Review each change before it becomes part of the chapter.</p></div>
+            <div><p className="text-sm font-semibold text-ink-900">{t("edx.ce.proposals")}</p><p className="mt-0.5 text-xs text-ink-400">{t("edx.ce.proposalsHint")}</p></div>
             <span className="rounded-md bg-primary-50 px-2 py-1 text-xs font-semibold tabular-nums text-primary-700">{pendingEdits.length}</span>
           </div>
           {pendingEdits.filter(edit => edit.id !== activePendingEdit?.id).map(edit => (

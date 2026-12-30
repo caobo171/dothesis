@@ -1,23 +1,18 @@
 /** Who it's for. */
+"use client";
+
+import { useLandingCopy } from "../_lib/locale";
 import { SectionHead } from "./shared";
 
-const CASES = [
-  "Master's students",
-  "PhD candidates",
-  "Non-native English writers",
-  "Supervisors & committees",
-  "University research labs",
-  "Anyone facing a blank page",
-];
-
 export function UseCases() {
+  const c = useLandingCopy().useCases;
   return (
     <section className="lp-sec">
       <div className="lp-wrap-narrow" style={{ textAlign: "center" }}>
         <SectionHead
-          eyebrow="Who it's for"
-          title="Wherever a thesis has to hold up."
-          sub="DoThesis is bilingual — English and Tiếng Việt — and built first for graduate students who need cited, defensible writing."
+          eyebrow={c.eyebrow}
+          title={c.title}
+          sub={c.sub}
         />
         <div
           style={{
@@ -28,9 +23,9 @@ export function UseCases() {
             marginTop: 40,
           }}
         >
-          {CASES.map((c) => (
+          {c.items.map((item) => (
             <span
-              key={c}
+              key={item}
               style={{
                 fontSize: 14.5,
                 fontWeight: 600,
@@ -41,7 +36,7 @@ export function UseCases() {
                 padding: "11px 20px",
               }}
             >
-              {c}
+              {item}
             </span>
           ))}
         </div>

@@ -17,45 +17,18 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { useLandingCopy } from "../_lib/locale";
 import { Badge, CitationChip } from "./ds";
 import { IconCheck } from "./shared";
 
 // -- hero demo: one idea → generated step by step → a full thesis document --
 const DEMO_MODULES = ["M1", "M2", "M3", "M4", "M5"];
-const DEMO_CAPTIONS = [
-  "Reading your idea…",
-  "M1 · Topic Discovery — framing the research question",
-  "M2 · Literature Review — synthesising 14 sources",
-  "M3 · Research Design — choosing the methodology",
-  "M4 · Data Analysis — reading the results",
-  // Not "page-cited": verify_page_numbers returns "unverified" whenever there
-  // is no source PDF, and its own docstring defers the page lookup to a
-  // follow-on project. Citations are traced to the source, not to the page.
-  "M5 · Writing — draft complete, every claim traced to a source",
-];
-
-const FIGURE_BARS: Array<[string, number]> = [
-  ["EU", 82],
-  ["UK", 54],
-  ["US-fed", 38],
-  ["US-CA", 66],
-  ["SG", 30],
-  ["AU", 46],
-];
+const FIGURE_VALUES = [82, 54, 38, 66, 30, 46];
 
 const REFERENCES = [
   "Young, M., Katell, M., & Krafft, P. M. (2019). Municipal surveillance regulation and algorithmic accountability. Big Data & Society, 6(2).",
   "Hunt, R., & McKelvey, F. (2019). Algorithmic regulation in media and cultural policy. Journal of Information Policy, 9.",
   "de Menezes Acioly, B., et al. (2024). Accountability in Brazilian artificial intelligence regulation. Journal of AI Law and Regulation, 1(1).",
-];
-
-// Table 1: the thesis's central comparison. Dimension, then the two regimes.
-const COMPARISON_ROWS: Array<[string, string, string]> = [
-  ["Legal basis", "AI Act (2024), horizontal", "Sectoral — FTC Act, state laws"],
-  ["Enforcement", "Ex-ante conformity checks", "Ex-post, complaint-driven"],
-  ["Scope", "Risk-tiered, cross-sector", "Domain-specific"],
-  ["Individual redress", "Right to explanation", "Limited private right of action"],
-  ["Transparency", "Mandatory disclosure", "Voluntary / sector guidance"],
 ];
 
 /** The last step, where the whole document is on screen at once. */
@@ -64,6 +37,7 @@ const DONE_STEP = 5;
 /** Table 1 — EU vs US accountability mechanisms, the EU column tinted as the
     thesis's focal case. */
 function ComparisonTable() {
+  const c = useLandingCopy().mock;
   const cell = {
     padding: "7px 10px",
     borderBottom: "1px solid var(--ink-100)",
@@ -75,14 +49,14 @@ function ComparisonTable() {
         style={{
           width: "100%",
           borderCollapse: "collapse",
-          fontFamily: "var(--font-sans)",
+          fontFamily: "var(--font-sans), var(--lp-script, sans-serif)",
           fontSize: 12.5,
           lineHeight: 1.4,
         }}
       >
         <thead>
           <tr>
-            {["Dimension", "European Union", "United States"].map((h, i) => (
+            {c.tableHead.map((h, i) => (
               <th
                 key={h}
                 style={{
@@ -100,7 +74,7 @@ function ComparisonTable() {
           </tr>
         </thead>
         <tbody>
-          {COMPARISON_ROWS.map(([dim, eu, us]) => (
+          {c.tableRows.map(([dim, eu, us]) => (
             <tr key={dim}>
               <td style={{ ...cell, fontWeight: 600, color: "var(--ink-700)" }}>
                 {dim}
@@ -115,14 +89,14 @@ function ComparisonTable() {
       </table>
       <div
         style={{
-          fontFamily: "var(--font-sans)",
+          fontFamily: "var(--font-sans), var(--lp-script, sans-serif)",
           fontSize: 11.5,
           color: "var(--ink-500)",
           marginTop: 10,
           textAlign: "center",
         }}
       >
-        Table 1 · Accountability mechanisms compared across regimes
+        {c.tableCaption}
       </div>
     </div>
   );
@@ -132,13 +106,14 @@ function ComparisonTable() {
     single outcome, each path carrying a hypothesis. Same SVG language as the
     Features ModelMock so the two read as one product. */
 function ModelFigure() {
+  const c = useLandingCopy().mock;
   const box = { w: 154, h: 46, x: 14 };
   const out = { w: 150, h: 58, x: 322, y: 91 };
   const outC = { x: out.x + out.w / 2, y: out.y + out.h / 2 };
   const constructs = [
-    { label: "Regime type", h: "H1", y: 20 },
-    { label: "Enforcement timing", h: "H2", y: 97 },
-    { label: "Redress strength", h: "H3", y: 174 },
+    { label: c.constructs[0], h: "H1", y: 20 },
+    { label: c.constructs[1], h: "H2", y: 97 },
+    { label: c.constructs[2], h: "H3", y: 174 },
   ];
   return (
     <figure
@@ -154,7 +129,7 @@ function ModelFigure() {
         viewBox="0 0 496 240"
         style={{ width: "100%", height: "auto", display: "block" }}
         role="img"
-        aria-label="Conceptual model: predictors of accountability outcomes"
+        aria-label={c.modelAria}
       >
         <defs>
           <marker id="lp-arw2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -179,7 +154,7 @@ function ModelFigure() {
                 markerEnd="url(#lp-arw2)"
               />
               <rect x={mx - 13} y={ly - 9} width={26} height={18} rx={6} fill="#fff" stroke="var(--primary-100)" />
-              <text x={mx} y={ly} textAnchor="middle" dominantBaseline="central" fontSize={10.5} fontWeight={700} fill="var(--primary-700)" style={{ fontFamily: "var(--font-sans)" }}>
+              <text x={mx} y={ly} textAnchor="middle" dominantBaseline="central" fontSize={10.5} fontWeight={700} fill="var(--primary-700)" style={{ fontFamily: "var(--font-sans), var(--lp-script, sans-serif)" }}>
                 {c.h}
               </text>
             </g>
@@ -190,7 +165,7 @@ function ModelFigure() {
         {constructs.map((c) => (
           <g key={c.label}>
             <rect x={box.x} y={c.y} width={box.w} height={box.h} rx={10} fill="#fff" stroke="var(--ink-200)" strokeWidth={1.2} />
-            <text x={box.x + box.w / 2} y={c.y + box.h / 2} textAnchor="middle" dominantBaseline="central" fontSize={12.5} fontWeight={600} fill="var(--ink-800)" style={{ fontFamily: "var(--font-sans)" }}>
+            <text x={box.x + box.w / 2} y={c.y + box.h / 2} textAnchor="middle" dominantBaseline="central" fontSize={12.5} fontWeight={600} fill="var(--ink-800)" style={{ fontFamily: "var(--font-sans), var(--lp-script, sans-serif)" }}>
               {c.label}
             </text>
           </g>
@@ -198,20 +173,20 @@ function ModelFigure() {
 
         {/* outcome */}
         <rect x={out.x} y={out.y} width={out.w} height={out.h} rx={12} fill="var(--primary-50)" stroke="var(--primary-500)" strokeWidth={1.4} />
-        <text x={outC.x} y={outC.y} textAnchor="middle" dominantBaseline="central" fontSize={13} fontWeight={700} fill="var(--primary-700)" style={{ fontFamily: "var(--font-sans)" }}>
-          Accountability
+        <text x={outC.x} y={outC.y} textAnchor="middle" dominantBaseline="central" fontSize={13} fontWeight={700} fill="var(--primary-700)" style={{ fontFamily: "var(--font-sans), var(--lp-script, sans-serif)" }}>
+          {c.outcome}
         </text>
       </svg>
       <figcaption
         style={{
-          fontFamily: "var(--font-sans)",
+          fontFamily: "var(--font-sans), var(--lp-script, sans-serif)",
           fontSize: 11.5,
           color: "var(--ink-500)",
           marginTop: 12,
           textAlign: "center",
         }}
       >
-        Fig. 2 · Predictors of accountability outcomes (H1–H3)
+        {c.modelCaption}
       </figcaption>
     </figure>
   );
@@ -219,10 +194,11 @@ function ModelFigure() {
 
 /** The finished thesis, rendered as a real serif document on paper. */
 function ThesisDocument({ step }: { step: number }) {
+  const c = useLandingCopy().mock;
   return (
     <div
       className="lp-thesis-doc"
-      style={{ fontFamily: "var(--font-serif)", color: "var(--ink-800)" }}
+      style={{ fontFamily: "var(--font-serif), var(--lp-script, serif)", color: "var(--ink-800)" }}
     >
       {/* title block */}
       <div
@@ -236,12 +212,12 @@ function ThesisDocument({ step }: { step: number }) {
         <div
           className="lp-eyebrow"
           style={{
-            fontFamily: "var(--font-sans)",
+            fontFamily: "var(--font-sans), var(--lp-script, sans-serif)",
             color: "var(--primary-600)",
             marginBottom: 14,
           }}
         >
-          Master&apos;s Thesis · Draft
+          {c.kicker}
         </div>
         <h3
           style={{
@@ -253,18 +229,18 @@ function ThesisDocument({ step }: { step: number }) {
             margin: "0 auto",
           }}
         >
-          Regulating Algorithmic Accountability: EU and US Frameworks Compared
+          {c.title}
         </h3>
         <div
           style={{
-            fontFamily: "var(--font-sans)",
+            fontFamily: "var(--font-sans), var(--lp-script, sans-serif)",
             fontSize: 12.5,
             color: "var(--ink-400)",
             marginTop: 16,
             letterSpacing: "0.02em",
           }}
         >
-          Nguyen Minh Anh · Faculty of Law · 2026
+          {c.byline}
         </div>
         <div
           style={{
@@ -278,10 +254,10 @@ function ThesisDocument({ step }: { step: number }) {
           {/* Not "100% citations verified": a source is accepted on a DOI *or* a
               URL, and the DOI existence check is off by default, so "verified"
               overstates it. Every citation IS traced to the reference list. */}
-          <Badge tone="ok">Every citation traced</Badge>
+          <Badge tone="ok">{c.traced}</Badge>
           <span
             style={{
-              fontFamily: "var(--font-sans)",
+              fontFamily: "var(--font-sans), var(--lp-script, sans-serif)",
               fontSize: 11.5,
               fontWeight: 600,
               color: "var(--ink-500)",
@@ -290,7 +266,7 @@ function ThesisDocument({ step }: { step: number }) {
               padding: "5px 11px",
             }}
           >
-            14 references · APA 7
+            {c.refCount}
           </span>
         </div>
       </div>
@@ -298,12 +274,9 @@ function ThesisDocument({ step }: { step: number }) {
       {/* abstract */}
       {step >= 2 && (
         <div className="lp-fin" style={{ marginTop: 24 }}>
-          <h4 className="lp-doc-h">Abstract</h4>
+          <h4 className="lp-doc-h">{c.abstract}</h4>
           <p style={{ fontSize: 14.5, lineHeight: 1.75 }}>
-            This thesis compares how algorithmic accountability is enforced
-            across European and United States regulatory regimes, drawing on
-            fourteen peer-reviewed sources and a comparative case analysis of
-            six jurisdictions.
+            {c.abstractBody}
           </p>
         </div>
       )}
@@ -311,12 +284,9 @@ function ThesisDocument({ step }: { step: number }) {
       {/* introduction */}
       {step >= 3 && (
         <div className="lp-fin" style={{ marginTop: 22 }}>
-          <h4 className="lp-doc-h">1 · Introduction</h4>
+          <h4 className="lp-doc-h">{c.intro}</h4>
           <p style={{ fontSize: 14.5, lineHeight: 1.75 }}>
-            Automated decision systems now mediate access to credit, employment,
-            and public services, yet the mechanisms that hold their operators to
-            account remain unevenly distributed. The enforcement asymmetry
-            between EU and US regulators is well documented{" "}
+            {c.introBody1}{" "}
             <CitationChip
               label="Young 2019"
               title="Municipal surveillance regulation and algorithmic accountability"
@@ -327,9 +297,7 @@ function ThesisDocument({ step }: { step: number }) {
           <p
             style={{ fontSize: 14.5, lineHeight: 1.75, textIndent: "1.4em" }}
           >
-            This divergence raises a measurement problem: without a shared
-            accountability metric, cross-border comparison rests on incompatible
-            baselines{" "}
+            {c.introBody2}{" "}
             <CitationChip
               label="Hunt 2019"
               title="Algorithmic regulation in media and cultural policy"
@@ -343,11 +311,9 @@ function ThesisDocument({ step }: { step: number }) {
       {/* comparative framework — a real table + a real chart */}
       {step >= 4 && (
         <div className="lp-fin" style={{ marginTop: 22 }}>
-          <h4 className="lp-doc-h">2 · Comparative Framework</h4>
+          <h4 className="lp-doc-h">{c.framework}</h4>
           <p style={{ fontSize: 14.5, lineHeight: 1.75, marginBottom: 14 }}>
-            The two regimes diverge less in ambition than in instrument. Table 1
-            sets their accountability mechanisms side by side; Fig. 1 shows how
-            unevenly each has been enforced.
+            {c.frameworkBody}
           </p>
           <ComparisonTable />
           <figure
@@ -362,9 +328,9 @@ function ThesisDocument({ step }: { step: number }) {
                 with no definite height, which resolves to 0 — the chart looked
                 empty. Map each value to pixels instead. */}
             <div style={{ display: "flex", alignItems: "flex-end", gap: 12, height: 100, borderBottom: "1px solid var(--ink-200)" }}>
-              {FIGURE_BARS.map(([label, value]) => (
+              {FIGURE_VALUES.map((value, i) => (
                 <div
-                  key={label}
+                  key={c.bars[i]}
                   style={{
                     display: "flex",
                     flexDirection: "column",
@@ -384,15 +350,15 @@ function ThesisDocument({ step }: { step: number }) {
                       maxWidth: 28,
                       height: Math.round((value / 82) * 74),
                       borderRadius: "3px 3px 0 0",
-                      background: label === "EU" ? "var(--primary-600)" : "var(--primary-500)",
-                      opacity: label === "EU" ? 1 : 0.5,
+                      background: i === 0 ? "var(--primary-600)" : "var(--primary-500)",
+                      opacity: i === 0 ? 1 : 0.5,
                     }}
                   />
                 </div>
               ))}
             </div>
             <div style={{ display: "flex", gap: 12, marginTop: 5 }}>
-              {FIGURE_BARS.map(([label]) => (
+              {c.bars.map((label) => (
                 <span key={label} style={{ flex: 1, textAlign: "center", fontFamily: "var(--font-mono)", fontSize: 9.5, color: "var(--ink-500)" }}>
                   {label}
                 </span>
@@ -400,14 +366,14 @@ function ThesisDocument({ step }: { step: number }) {
             </div>
             <figcaption
               style={{
-                fontFamily: "var(--font-sans)",
+                fontFamily: "var(--font-sans), var(--lp-script, sans-serif)",
                 fontSize: 11.5,
                 color: "var(--ink-500)",
                 marginTop: 12,
                 textAlign: "center",
               }}
             >
-              Fig. 1 · Enforcement actions by jurisdiction, 2019–2024
+              {c.figCaption}
             </figcaption>
           </figure>
         </div>
@@ -416,13 +382,12 @@ function ThesisDocument({ step }: { step: number }) {
       {/* conceptual model + references */}
       {step >= 5 && (
         <div className="lp-fin" style={{ marginTop: 22 }}>
-          <h4 className="lp-doc-h">3 · Conceptual Model</h4>
+          <h4 className="lp-doc-h">{c.model}</h4>
           <p style={{ fontSize: 14.5, lineHeight: 1.75, marginBottom: 6 }}>
-            Synthesising the comparison, enforcement outcomes are modelled as a
-            function of regime design rather than statutory ambition (Fig. 2).
+            {c.modelBody}
           </p>
           <ModelFigure />
-          <h4 className="lp-doc-h" style={{ marginTop: 24 }}>References</h4>
+          <h4 className="lp-doc-h" style={{ marginTop: 24 }}>{c.references}</h4>
           <div
             style={{ display: "flex", flexDirection: "column", gap: 10 }}
           >
@@ -490,6 +455,7 @@ export function ProductMock({
   doneHeight = 600,
   writingHeight = 420,
 }: ProductMockProps = {}) {
+  const c = useLandingCopy().mock;
   // One timer per step keeps the sequence readable: 1.15s per module, then a
   // 6.5s hold on the finished draft before it loops.
   const [step, setStep] = useState(0);
@@ -578,7 +544,7 @@ export function ProductMock({
             textOverflow: "ellipsis",
           }}
         >
-          Regulating Algorithmic Accountability
+          {c.shortTitle}
         </span>
         <span
           style={{
@@ -591,8 +557,8 @@ export function ProductMock({
         >
           <Badge tone={done ? "ok" : "run"} pulse={!done}>
             {done
-              ? "Draft ready"
-              : `${DEMO_MODULES[Math.min(step, 4)]} · working`}
+              ? c.ready
+              : c.working.replace("{module}", DEMO_MODULES[Math.min(step, 4)])}
           </Badge>
           {done && (
             <span
@@ -607,7 +573,7 @@ export function ProductMock({
                 whiteSpace: "nowrap",
               }}
             >
-              ⤓ Export .docx
+              ⤓ {c.export}
             </span>
           )}
         </span>
@@ -627,7 +593,7 @@ export function ProductMock({
           className="lp-eyebrow lp-modstrip-label"
           style={{ color: "var(--ink-400)", flexShrink: 0 }}
         >
-          Idea → thesis
+          {c.strip}
         </span>
         <div className="lp-modstrip" style={{ display: "flex", gap: 6, flex: 1 }}>
           {DEMO_MODULES.map((id, i) => {
@@ -742,7 +708,7 @@ export function ProductMock({
                   className="lp-eyebrow"
                   style={{ color: "var(--ink-400)", marginBottom: 8 }}
                 >
-                  Your idea
+                  {c.ideaLabel}
                 </div>
                 <div
                   className="lp-serif"
@@ -752,18 +718,17 @@ export function ProductMock({
                     lineHeight: 1.5,
                   }}
                 >
-                  “How does algorithmic accountability differ between EU and US
-                  regulators?”
+                  {c.idea}
                 </div>
               </div>
               <div
                 style={{
-                  fontFamily: "var(--font-sans)",
+                  fontFamily: "var(--font-sans), var(--lp-script, sans-serif)",
                   fontSize: 12.5,
                   color: "var(--ink-400)",
                 }}
               >
-                Reading your idea…
+                {c.captions[0]}
               </div>
             </div>
           ) : (
@@ -813,11 +778,11 @@ export function ProductMock({
             flexShrink: 0,
           }}
         >
-          {done ? "Auto Thesis · done" : "Auto Thesis"}
+          {done ? c.autoDone : "Auto Thesis"}
         </span>
         <span style={{ width: 1, height: 12, background: "var(--ink-200)", flexShrink: 0 }} aria-hidden />
         <span style={{ fontSize: 12, color: "var(--ink-500)", flex: 1 }}>
-          {DEMO_CAPTIONS[step]}
+          {c.captions[step]}
         </span>
         {/* No Replay under reduced motion: the sequence it would restart is the
             thing that preference switched off, and the effect above would drag
@@ -830,13 +795,13 @@ export function ProductMock({
               background: "none",
               border: "none",
               cursor: "pointer",
-              fontFamily: "var(--font-sans)",
+              fontFamily: "var(--font-sans), var(--lp-script, sans-serif)",
               fontSize: 12,
               fontWeight: 600,
               color: "var(--ink-500)",
             }}
           >
-            ▶ Replay
+            ▶ {c.replay}
           </button>
         )}
       </div>

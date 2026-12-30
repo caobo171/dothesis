@@ -6,7 +6,7 @@ import { absoluteUrl } from "../../blog/_lib/site";
 import { LegalShell } from "../../legal/_components/LegalShell";
 import { inline } from "../../legal/_lib/inline";
 import { EMAIL, ENTITY, PRODUCT, legalPath, mailto } from "../../legal/_lib/site";
-import { LOCALES, type Locale, isLocale } from "../../lib/i18n/locale";
+import { type Locale, isLocale } from "../../lib/i18n/locale";
 
 /**
  * Support, as one inbox.
@@ -20,11 +20,10 @@ import { LOCALES, type Locale, isLocale } from "../../lib/i18n/locale";
  * are the ones who cannot get in — which is why this route sits outside the
  * (inapp) and (chat) groups.
  */
-export const dynamic = "force-static";
 
-export function generateStaticParams() {
-  return LOCALES.map((locale) => ({ locale }));
-}
+// Rendered per request, not prerendered: the root layout reads the page language
+// from a request header, and a static render has none, so the English edition
+// was served as `<html lang="vi">`.
 
 type Reason = { title: string; body: string; subject: string };
 

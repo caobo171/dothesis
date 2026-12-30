@@ -9,7 +9,7 @@ import useSWR from "swr";
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 
-import { useT } from "@/app/lib/i18n/LocaleProvider";
+import { useT, useTn } from "@/app/lib/i18n/LocaleProvider";
 import {
   MODULES,
   SEGMENT_STYLE,
@@ -18,6 +18,7 @@ import {
   type Project,
 } from "@/app/components/chat/HomeDashboard";
 import { swrFetcher as fetcher } from "@/app/lib/api";
+import type { MessageKey } from "@/app/lib/i18n/messages/en";
 
 
 // One coarse status per draft, same precedence as the dashboard card:
@@ -32,10 +33,16 @@ function draftStatus(p: Project): DraftStatus {
   return "draft";
 }
 
-const STATUS_TAG: Record<DraftStatus, { label: string; cls: string }> = {
-  done:         { label: "Done",         cls: "bg-[var(--ok-bg)] text-[var(--ok-fg)]" },
-  in_progress:  { label: "In progress",  cls: "bg-primary-50 text-primary-700" },
-  draft:        { label: "Draft",        cls: "bg-ink-100 text-ink-500" },
+const STATUS_TAG: Record<DraftStatus, { labelKey: MessageKey; cls: string }> = {
+  done:         { labelKey: "app.papers.statusDone",       cls: "bg-[var(--ok-bg)] text-[var(--ok-fg)]" },
+  in_progress:  { labelKey: "app.papers.statusInProgress", cls: "bg-primary-50 text-primary-700" },
+  draft:        { labelKey: "app.papers.statusDraft",      cls: "bg-ink-100 text-ink-500" },
+};
+
+const MODULE_STATUS_KEY: Record<ReturnType<typeof moduleStatus>, MessageKey> = {
+  done: "app.papers.moduleDone",
+  in_progress: "app.papers.moduleInProgress",
+  locked: "app.papers.moduleLocked",
 };
 
 
@@ -43,43 +50,45 @@ export default function PapersPage() {
   const { data: papers, error, isLoading } = useSWR<Project[]>("/projects/list", fetcher);
 
   const list = papers ?? [];
+  const t = useT();
+  const tn = useTn();
 
   return (
     <section className="max-w-6xl mx-auto w-full">
       <div className="flex items-end justify-between gap-2 mb-4 px-0.5">
         <div>
           <h1 className="m-0 text-[22px] font-extrabold tracking-tight font-serif text-ink-900">
-            Theses
+            {t("app.papers.title")}
           </h1>
           <div className="text-[12.5px] text-ink-500 mt-1">
             {isLoading
-              ? "Loading…"
-              : `${list.length} ${list.length === 1 ? "thesis" : "theses"} in your workspace`}
+              ? t("app.common.loading")
+              : tn("app.papers.count_one", "app.papers.count_other", list.length)}
           </div>
         </div>
         <Link
           href="/new"
           className="inline-flex items-center gap-1.5 bg-primary-600 text-white pl-3 pr-4 py-2 rounded-full text-[13.5px] font-semibold hover:bg-primary-700 transition-colors no-underline"
         >
-          <Plus className="w-4 h-4" /> New thesis
+          <Plus className="w-4 h-4" /> {t("app.papers.new")}
         </Link>
       </div>
 
       {error && (
         <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {(error as Error).message || "Could not load theses"}
+          {(error as Error).message || t("app.papers.loadError")}
         </div>
       )}
 
       {!isLoading && list.length === 0 && !error && (
         <div className="bg-white rounded-2xl border border-dashed border-ink-200 p-12 text-center">
-          <h2 className="text-base font-bold font-serif text-ink-900">No theses yet</h2>
+          <h2 className="text-base font-bold font-serif text-ink-900">{t("app.papers.empty")}</h2>
           <p className="text-sm text-ink-500 mt-2">
             <Link
               href="/new"
               className="text-primary-600 font-medium hover:underline no-underline"
             >
-              Start your first one →
+              {t("app.papers.startFirst")}
             </Link>
           </p>
         </div>
@@ -91,11 +100,11 @@ export default function PapersPage() {
           <table className="min-w-full hidden md:table">
             <thead>
               <tr className="border-b border-ink-100">
-                <Th className="pl-6 w-14">No</Th>
-                <Th>Draft title</Th>
-                <Th className="w-44">Modules</Th>
-                <Th className="w-32">Status</Th>
-                <Th className="w-32">Updated</Th>
+                <Th className="pl-6 w-14">{t("app.papers.colNo")}</Th>
+                <Th>{t("app.papers.colTitle")}</Th>
+                <Th className="w-44">{t("app.papers.colModules")}</Th>
+                <Th className="w-32">{t("app.papers.colStatus")}</Th>
+                <Th className="w-32">{t("app.papers.colUpdated")}</Th>
                 <th className="py-3 pr-6 w-24" />
               </tr>
             </thead>
@@ -141,7 +150,7 @@ function ModuleMiniBar({ p }: { p: Project }) {
         return (
           <span
             key={m.id}
-            title={`${m.id} · ${t(m.labelKey)} · ${s.replace("_", " ")}`}
+            title={`${m.id} · ${t(m.labelKey)} · ${t(MODULE_STATUS_KEY[s])}`}
             className={`flex-1 px-0.5 py-1 rounded-md text-center text-[10px] font-bold font-serif inline-flex items-center justify-center ${SEGMENT_STYLE[s]}`}
           >
             {m.id}
@@ -154,10 +163,11 @@ function ModuleMiniBar({ p }: { p: Project }) {
 
 
 function StatusTag({ p }: { p: Project }) {
+  const t = useT();
   const s = STATUS_TAG[draftStatus(p)];
   return (
     <span className={`inline-flex items-center gap-1 px-2.5 py-[3px] rounded-full text-[11.5px] font-semibold whitespace-nowrap ${s.cls}`}>
-      {s.label}
+      {t(s.labelKey)}
     </span>
   );
 }
@@ -172,7 +182,7 @@ function DraftRow({ p, index }: { p: Project; index: number }) {
       </td>
       <td className="py-4 pr-3">
         <div className="text-sm font-bold font-serif text-ink-900 truncate max-w-[300px] lg:max-w-[400px]">
-          {p.name || "Untitled"}
+          {p.name || t("app.papers.untitled")}
         </div>
         <div className="text-[11px] text-ink-500 mt-0.5 uppercase tracking-[0.04em] truncate">
           {[p.field, p.language].filter(Boolean).join(" · ")}
@@ -188,7 +198,7 @@ function DraftRow({ p, index }: { p: Project; index: number }) {
           href={`/chat/projects/${p.id}`}
           className="inline-flex items-center gap-1 px-4 py-1.5 border-[1.5px] border-primary-600 text-primary-600 text-[13px] font-semibold rounded-full hover:bg-primary-50 transition-colors no-underline"
         >
-          Open <ArrowRight className="w-3 h-3" />
+          {t("app.papers.open")} <ArrowRight className="w-3 h-3" />
         </Link>
       </td>
     </tr>
@@ -205,7 +215,7 @@ function DraftMobileRow({ p }: { p: Project }) {
     >
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-bold font-serif text-ink-900 truncate">
-          {p.name || "Untitled"}
+          {p.name || t("app.papers.untitled")}
         </span>
         <StatusTag p={p} />
       </div>

@@ -1,6 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render as rtlRender, screen, fireEvent } from "@testing-library/react";
+import { LocaleProvider } from "@/app/lib/i18n/LocaleProvider";
 import { SelectionToolbar } from "../SelectionToolbar";
+
+const render = (ui: React.ReactElement) => rtlRender(ui, {
+  wrapper: ({ children }) => <LocaleProvider initialLocale="en" hasCookie>{children}</LocaleProvider>,
+});
 
 const noop = () => {};
 const handlers = () => ({
@@ -52,10 +57,10 @@ describe("SelectionToolbar", () => {
     fireEvent.click(screen.getByRole("button", { name: /ask ai/i }));
     fireEvent.click(screen.getByRole("menuitem", { name: /expand/i }));
     expect(onRewrite).not.toHaveBeenCalled();
-    const prompt = screen.getByLabelText(/chỉnh đoạn này/i);
-    expect((prompt as HTMLTextAreaElement).value).toMatch(/mở rộng/i);
+    const prompt = screen.getByLabelText(/edit this passage/i);
+    expect((prompt as HTMLTextAreaElement).value).toMatch(/^Expand this passage/);
     fireEvent.change(prompt, { target: { value: "Mở rộng và thêm một ví dụ thực tế." } });
-    fireEvent.click(screen.getByRole("button", { name: /tạo đề xuất/i }));
+    fireEvent.click(screen.getByRole("button", { name: /create suggestion/i }));
     expect(onRewrite).toHaveBeenCalledWith("expand", "Mở rộng và thêm một ví dụ thực tế.");
   });
 

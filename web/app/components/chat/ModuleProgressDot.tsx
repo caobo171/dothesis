@@ -1,5 +1,8 @@
 import { Loader2 } from "lucide-react";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+import type { MessageKey } from "@/app/lib/i18n/messages/en";
+
 export type ModuleStatus = "done" | "active" | "locked" | "needs_attention";
 
 // 2026-06-10 — DoThesis.html design: each module row gets a 34px serif
@@ -14,11 +17,11 @@ const BADGE_BY_STATUS: Record<ModuleStatus, string> = {
   needs_attention: "bg-[var(--pause-bg)] text-[var(--pause-fg)] ring-4 ring-[#b7860b]/15",
 };
 
-const STATUS_LABEL: Record<ModuleStatus, string> = {
-  done: "Done",
-  active: "In progress",
-  locked: "Locked",
-  needs_attention: "Needs review",
+const STATUS_LABEL: Record<ModuleStatus, MessageKey> = {
+  done: "chatB.dot.done",
+  active: "chatB.dot.active",
+  locked: "chatB.dot.locked",
+  needs_attention: "chatB.dot.needsAttention",
 };
 
 
@@ -46,6 +49,7 @@ export function ModuleProgressDot({
   // Hides the vertical track segment after the final module row.
   isLast?: boolean;
 }) {
+  const t = useT();
   // The one row the student is waiting on. On a 20-minute unattended run this
   // is the whole question they have, and the only spinner used to be up beside
   // the page headline, nowhere near the step it described.
@@ -91,7 +95,7 @@ export function ModuleProgressDot({
           <span className={`text-[10.5px] uppercase tracking-[0.06em] font-semibold mt-0.5 ${
             running ? "text-primary-600" : "text-ink-400"
           }`}>
-            {STATUS_LABEL[status]}
+            {t(STATUS_LABEL[status])}
           </span>
           {/* Running: what it is doing. Blocked: what it is waiting for. Not a
               finished module — that one kept the last beat it wrote, so three

@@ -1,7 +1,16 @@
 import { describe, expect, test } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render as rtlRender, screen } from "@testing-library/react";
+import { LocaleProvider } from "@/app/lib/i18n/LocaleProvider";
 
 import { ProgressBubble, dedupeProgress } from "./ProgressBubble";
+
+// Components read the i18n catalogue, so every render needs the provider.
+const render = (ui: React.ReactElement) =>
+  rtlRender(ui, {
+    wrapper: ({ children }) => (
+      <LocaleProvider initialLocale="en" hasCookie>{children}</LocaleProvider>
+    ),
+  });
 
 const P = (message: string) => ({ stage: "s", message });
 

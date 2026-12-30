@@ -1,3 +1,5 @@
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+
 /**
  * The placeholder a conversation loads behind.
  *
@@ -17,11 +19,12 @@ const ROWS: { mine: boolean; lines: string[] }[] = [
 ];
 
 export function ThreadSkeleton({ label }: { label?: string }) {
+  const t = useT();
   return (
     <div
       className="flex-1 px-6 py-7 flex flex-col gap-6 max-w-3xl w-full mx-auto"
       aria-busy="true"
-      aria-label={label || "Loading conversation"}
+      aria-label={label || t("chatB.thread.loading")}
     >
       {ROWS.map((row, i) => (
         // `w-`, not `max-w-`. A max-width-only row shrinks to fit its content,

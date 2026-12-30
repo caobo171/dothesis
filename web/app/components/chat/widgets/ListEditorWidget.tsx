@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { summarizeList } from "./synthesize";
 import type { ListEditorHint, ListItem, WidgetSelectHandler } from "./types";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
 
 
 // Local editable shape — same as ListItem but allows tracking new draft rows.
@@ -27,6 +28,7 @@ export function ListEditorWidget({
   onSelect: WidgetSelectHandler;
   disabled?: boolean;
 }) {
+  const t = useT();
   const [items, setItems] = useState<EditableItem[]>(() => cloneItems(hint.initial_items));
 
   const addItem = () => {
@@ -94,7 +96,7 @@ export function ListEditorWidget({
                   className="text-sm text-gray-900 flex-1 bg-transparent outline-none border-b border-transparent focus:border-primary-500"
                   value={item.text}
                   onChange={e => editItemText(item.id, e.target.value)}
-                  placeholder="Type item text..."
+                  placeholder={t("chatB.list.itemPlaceholder")}
                   data-testid={`list-item-${item.id}-input`}
                 />
               )}
@@ -145,7 +147,7 @@ export function ListEditorWidget({
                     onClick={() => addSubItem(item.id)}
                     data-testid={`list-item-${item.id}-add-sub`}
                   >
-                    + Sub-item
+                    {t("chatB.list.addSub")}
                   </button>
                 )}
               </div>
@@ -160,7 +162,7 @@ export function ListEditorWidget({
             onClick={addItem}
             data-testid="list-editor-add"
           >
-            + Add item
+            {t("chatB.list.addItem")}
           </button>
         )}
       </div>
@@ -173,7 +175,7 @@ export function ListEditorWidget({
             onClick={reset}
             data-testid="list-editor-reset"
           >
-            {hint.reset_label ?? "Reset to suggested"}
+            {hint.reset_label ?? t("chatB.widget.reset")}
           </button>
           <button
             type="button"
@@ -181,7 +183,7 @@ export function ListEditorWidget({
             onClick={confirm}
             data-testid="list-editor-confirm"
           >
-            {hint.confirm_label ?? "Confirm"}
+            {hint.confirm_label ?? t("chatB.widget.confirm")}
           </button>
         </div>
       )}

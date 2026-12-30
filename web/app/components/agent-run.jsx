@@ -4,14 +4,16 @@ import { useEffect, useState } from "react";
 import { Icon } from "./icons";
 import { Spinner } from "./shared";
 import { openEventStream } from "../lib/api";
+import { useLocale, useT } from "../lib/i18n/LocaleProvider";
+import { rich } from "./common/rich";
 
 const PHASE_ORDER = [
-  { id: "research", label: "Research" },
-  { id: "structure", label: "Outline" },
-  { id: "compose", label: "Writing" },
-  { id: "qa", label: "Review" },
-  { id: "compile", label: "Compile" },
-  { id: "export", label: "Export" },
+  { id: "research", labelKey: "app.run.phaseResearch" },
+  { id: "structure", labelKey: "app.run.phaseOutline" },
+  { id: "compose", labelKey: "app.run.phaseWriting" },
+  { id: "qa", labelKey: "app.run.phaseReview" },
+  { id: "compile", labelKey: "app.run.phaseCompile" },
+  { id: "export", labelKey: "app.run.phaseExport" },
 ];
 
 const PHASE_ID_BY_BACKEND = {
@@ -28,6 +30,7 @@ const PHASE_ID_BY_BACKEND = {
 };
 
 export const AgentRun = ({ jobId, paper }) => {
+  const t = useT();
   const [activity, setActivity] = useState([]); // newest first, capped
   const [sources, setSources] = useState([]); // citation-like events
   const [currentPhase, setCurrentPhase] = useState("research");
@@ -60,9 +63,9 @@ export const AgentRun = ({ jobId, paper }) => {
             [
               {
                 phase,
-                agent: msg.agent || "Engine",
+                agent: msg.agent || null, // named at render, in the current language
                 text: msg.text || "",
-                t: new Date().toLocaleTimeString().slice(0, 8),
+                at: Date.now(),
               },
               ...a,
             ].slice(0, 100),
@@ -92,13 +95,15 @@ export const AgentRun = ({ jobId, paper }) => {
       onError: (e) => {
         // Transient blips are auto-recovered by EventSource — ignore them.
         if (e.transient) return;
-        setError(e.text || e.message || "stream error");
+        setError(e.text || e.message || true);
       },
     });
     return close;
   }, [jobId]);
 
-  const currentLabel = PHASE_ORDER.find((p) => p.id === currentPhase)?.label || "Research";
+  const currentLabel = t(PHASE_ORDER.find((p) => p.id === currentPhase)?.labelKey || "app.run.phaseResearch");
+  // `true` stands for a stream failure that came with no message of its own.
+  const errorText = error === true ? t("app.run.streamError") : error;
   const elapsedSec = Math.floor((now - startedAt) / 1000);
   const sinceUpdateSec = Math.floor((now - lastUpdate) / 1000);
   const stalled = sinceUpdateSec > 25 && !done && !error;
@@ -121,7 +126,7 @@ export const AgentRun = ({ jobId, paper }) => {
             fontWeight: 600,
           }}
         >
-          Job failed: {error}
+          {t("app.run.jobFailed", { error: errorText })}
         </div>
       )}
       {done && (
@@ -136,7 +141,7 @@ export const AgentRun = ({ jobId, paper }) => {
             fontWeight: 600,
           }}
         >
-          Draft ready — open the Draft tab.
+          {t("app.run.draftReady")}
         </div>
       )}
 
@@ -154,7 +159,7 @@ export const AgentRun = ({ jobId, paper }) => {
           currentLabel={currentLabel}
           paper={paper}
           done={done}
-          error={error}
+          error={errorText}
         />
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <CurrentPhasePanel
@@ -179,6 +184,7 @@ export const AgentRun = ({ jobId, paper }) => {
 
 // ---------------- Phase chips ----------------
 const PhaseChips = ({ currentPhase, phaseProgress, done }) => {
+  const t = useT();
   const currentIdx = PHASE_ORDER.findIndex((p) => p.id === currentPhase);
   return (
     <div
@@ -229,7 +235,7 @@ const PhaseChips = ({ currentPhase, phaseProgress, done }) => {
                   }}
                 />
               )}
-              {p.label}
+              {t(p.labelKey)}
             </span>
             {i < PHASE_ORDER.length - 1 && (
               <span
@@ -248,7 +254,9 @@ const PhaseChips = ({ currentPhase, phaseProgress, done }) => {
 };
 
 // ---------------- DocCard ----------------
-const DocCard = ({ currentPhase, currentLabel, paper, done, error }) => (
+const DocCard = ({ currentPhase, currentLabel, paper, done, error }) => {
+  const t = useT();
+  return (
   <div
     style={{
       background: "var(--paper)",
@@ -267,7 +275,7 @@ const DocCard = ({ currentPhase, currentLabel, paper, done, error }) => (
         color: "var(--ink-400)",
       }}
     >
-      {(paper?.level || "Master's thesis").toUpperCase()}
+      {(paper?.level || t("app.run.defaultLevel")).toUpperCase()}
     </div>
     <h1
       style={{
@@ -281,7 +289,7 @@ const DocCard = ({ currentPhase, currentLabel, paper, done, error }) => (
         maxWidth: 620,
       }}
     >
-      {paper?.title || "Untitled thesis"}
+      {paper?.title || t("app.run.untitled")}
     </h1>
 
     {!done && !error && (
@@ -303,7 +311,7 @@ const DocCard = ({ currentPhase, currentLabel, paper, done, error }) => (
 
         <div style={{ marginTop: 40 }}>
           <div className="eyebrow" style={{ textAlign: "center" }}>
-            Sections being prepared
+            {t("app.run.sections")}
           </div>
           <div
             style={{
@@ -346,7 +354,7 @@ const DocCard = ({ currentPhase, currentLabel, paper, done, error }) => (
             color: "var(--ink-400)",
           }}
         >
-          Generation takes 10–20 minutes. You can leave this tab open.
+          {t("app.run.duration")}
         </div>
 
         <style>{`@keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }`}</style>
@@ -357,10 +365,10 @@ const DocCard = ({ currentPhase, currentLabel, paper, done, error }) => (
       <div style={{ marginTop: 28, textAlign: "center" }}>
         <Icon name="checkcircle" size={48} stroke={1.5} style={{ color: "var(--ok-fg)" }} />
         <div style={{ marginTop: 12, fontSize: 16, fontWeight: 700, color: "var(--ink-900)" }}>
-          Draft complete
+          {t("app.run.draftComplete")}
         </div>
         <div style={{ marginTop: 4, fontSize: 13, color: "var(--ink-500)" }}>
-          Open the Draft, Citations, or Export tabs.
+          {t("app.run.openTabs")}
         </div>
       </div>
     )}
@@ -369,7 +377,7 @@ const DocCard = ({ currentPhase, currentLabel, paper, done, error }) => (
       <div style={{ marginTop: 28, textAlign: "center" }}>
         <Icon name="warning" size={48} stroke={1.5} style={{ color: "var(--stop-fg)" }} />
         <div style={{ marginTop: 12, fontSize: 16, fontWeight: 700, color: "var(--stop-fg)" }}>
-          Generation failed
+          {t("app.run.failed")}
         </div>
         <div
           style={{
@@ -385,17 +393,19 @@ const DocCard = ({ currentPhase, currentLabel, paper, done, error }) => (
       </div>
     )}
   </div>
-);
+  );
+};
 
 // ---------------- Current phase panel ----------------
-const fmtTime = (sec) => {
-  if (sec < 60) return `${sec}s`;
+const fmtTime = (t, sec) => {
+  if (sec < 60) return t("app.run.seconds", { s: sec });
   const m = Math.floor(sec / 60);
   const s = sec % 60;
-  return `${m}m ${s.toString().padStart(2, "0")}s`;
+  return t("app.run.minutes", { m, s: s.toString().padStart(2, "0") });
 };
 
 const CurrentPhasePanel = ({ currentLabel, progress, agents, elapsedSec, sinceUpdateSec, stalled, done }) => {
+  const t = useT();
   if (done) {
     return (
       <div
@@ -425,7 +435,7 @@ const CurrentPhasePanel = ({ currentLabel, progress, agents, elapsedSec, sinceUp
               ✓
             </span>
             <span style={{ fontSize: 14, fontWeight: 700, color: "var(--ok-fg)" }}>
-              Draft complete
+              {t("app.run.draftComplete")}
             </span>
           </div>
           <span style={{ fontSize: 12, color: "var(--ink-400)", fontWeight: 700 }}>100%</span>
@@ -451,9 +461,9 @@ const CurrentPhasePanel = ({ currentLabel, progress, agents, elapsedSec, sinceUp
           }}
         >
           <span>
-            Total <b style={{ color: "var(--ink-700)" }}>{fmtTime(elapsedSec)}</b>
+            {rich(t("app.run.total"), { time: <b style={{ color: "var(--ink-700)" }}>{fmtTime(t, elapsedSec)}</b> })}
           </span>
-          <span>Open the Draft, Citations, or Export tabs.</span>
+          <span>{t("app.run.openTabs")}</span>
         </div>
       </div>
     );
@@ -527,12 +537,12 @@ const CurrentPhasePanel = ({ currentLabel, progress, agents, elapsedSec, sinceUp
       }}
     >
       <span>
-        Elapsed <b style={{ color: "var(--ink-700)" }}>{fmtTime(elapsedSec)}</b>
+        {rich(t("app.run.elapsed"), { time: <b style={{ color: "var(--ink-700)" }}>{fmtTime(t, elapsedSec)}</b> })}
       </span>
       <span style={{ color: stalled ? "var(--pause-fg)" : "var(--ink-500)" }}>
         {stalled
-          ? `Quiet for ${fmtTime(sinceUpdateSec)} (upstream APIs may be throttling — engine still alive)`
-          : `Updated ${fmtTime(sinceUpdateSec)} ago`}
+          ? t("app.run.quiet", { time: fmtTime(t, sinceUpdateSec) })
+          : t("app.run.updated", { time: fmtTime(t, sinceUpdateSec) })}
       </span>
     </div>
     <style>{`@keyframes indeterminate { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }`}</style>
@@ -551,7 +561,9 @@ function sourceHref(s) {
   return `https://scholar.google.com/scholar?q=${encodeURIComponent(s.title || "")}`;
 }
 
-const SourceRow = ({ s }) => (
+const SourceRow = ({ s }) => {
+  const t = useT();
+  return (
   <a
     href={sourceHref(s)}
     target="_blank"
@@ -569,7 +581,7 @@ const SourceRow = ({ s }) => (
     }}
     onMouseEnter={(e) => { e.currentTarget.style.background = "var(--blue-50)"; }}
     onMouseLeave={(e) => { e.currentTarget.style.background = "var(--ink-50)"; }}
-    title={s.doi ? `DOI: ${s.doi}` : s.url || "Open in Google Scholar"}
+    title={s.doi ? `DOI: ${s.doi}` : s.url || t("app.run.openScholar")}
   >
     <div
       style={{
@@ -607,9 +619,12 @@ const SourceRow = ({ s }) => (
       )}
     </div>
   </a>
-);
+  );
+};
 
-const SourcesPanel = ({ sources }) => (
+const SourcesPanel = ({ sources }) => {
+  const t = useT();
+  return (
   <div
     style={{
       background: "var(--paper)",
@@ -619,10 +634,10 @@ const SourcesPanel = ({ sources }) => (
     }}
   >
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-      <div style={{ fontSize: 14, fontWeight: 700 }}>Sources Found</div>
+      <div style={{ fontSize: 14, fontWeight: 700 }}>{t("app.run.sourcesFound")}</div>
       {sources.length > 0 && (
         <span style={{ fontSize: 12, color: "var(--blue-600)", fontWeight: 700 }}>
-          {sources.length} verified
+          {t("app.run.verified", { count: sources.length })}
         </span>
       )}
     </div>
@@ -638,7 +653,7 @@ const SourcesPanel = ({ sources }) => (
           fontSize: 13,
         }}
       >
-        Searching for sources…
+        {t("app.run.searching")}
       </div>
     ) : (
       <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
@@ -648,9 +663,12 @@ const SourcesPanel = ({ sources }) => (
       </div>
     )}
   </div>
-);
+  );
+};
 
-const RecentActivityPanel = ({ activity }) => (
+const RecentActivityPanel = ({ activity }) => {
+  const t = useT();
+  return (
   <div
     style={{
       background: "var(--paper)",
@@ -659,9 +677,9 @@ const RecentActivityPanel = ({ activity }) => (
       padding: 18,
     }}
   >
-    <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 12 }}>Recent activity</div>
+    <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 12 }}>{t("app.run.recent")}</div>
     {activity.length === 0 ? (
-      <div style={{ fontSize: 13, color: "var(--ink-400)" }}>Waiting for the engine…</div>
+      <div style={{ fontSize: 13, color: "var(--ink-400)" }}>{t("app.run.waitingThe")}</div>
     ) : (
       <div
         style={{
@@ -683,17 +701,20 @@ const RecentActivityPanel = ({ activity }) => (
               borderBottom: i < 11 ? "1px solid var(--ink-50)" : "none",
             }}
           >
-            <span style={{ color: "var(--blue-600)", fontWeight: 700 }}>{e.agent}</span>{" "}
+            <span style={{ color: "var(--blue-600)", fontWeight: 700 }}>{e.agent || t("app.run.engine")}</span>{" "}
             <span style={{ color: "var(--ink-500)" }}>{e.text}</span>
           </div>
         ))}
       </div>
     )}
   </div>
-);
+  );
+};
 
 // ---------------- Activity strip (tail) ----------------
 const ActivityStrip = ({ activity }) => {
+  const { t, locale } = useLocale();
+  const timeLocale = locale === "vi" ? "vi-VN" : "en-US";
   const [open, setOpen] = useState(false);
   const latest = activity[0];
   return (
@@ -730,7 +751,7 @@ const ActivityStrip = ({ activity }) => {
                 textTransform: "uppercase",
               }}
             >
-              Activity log · {activity.length} events
+              {t("app.run.activityLog", { count: activity.length })}
             </div>
           </div>
           <div>
@@ -747,9 +768,9 @@ const ActivityStrip = ({ activity }) => {
                 }}
               >
                 <span style={{ fontFamily: "var(--font-mono)", color: "var(--ink-400)" }}>
-                  {e.t}
+                  {new Date(e.at).toLocaleTimeString(timeLocale).slice(0, 8)}
                 </span>
-                <span style={{ fontWeight: 700, color: "var(--blue-600)" }}>{e.agent}</span>
+                <span style={{ fontWeight: 700, color: "var(--blue-600)" }}>{e.agent || t("app.run.engine")}</span>
                 <span style={{ color: "var(--ink-800)" }}>{e.text}</span>
               </div>
             ))}
@@ -778,7 +799,7 @@ const ActivityStrip = ({ activity }) => {
             flex: 1,
           }}
         >
-          {latest ? `${latest.agent} · ${latest.text}` : "Waiting for engine…"}
+          {latest ? `${latest.agent || t("app.run.engine")} · ${latest.text}` : t("app.run.waiting")}
         </span>
         <button
           type="button"
@@ -795,7 +816,7 @@ const ActivityStrip = ({ activity }) => {
             gap: 4,
           }}
         >
-          {open ? "Hide log" : "View all"}
+          {open ? t("app.run.hideLog") : t("app.run.viewAll")}
           <Icon
             name="chevron-down"
             size={12}

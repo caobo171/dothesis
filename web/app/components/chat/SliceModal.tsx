@@ -4,6 +4,8 @@ import { ReactNode, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+
 
 /**
  * Generic detail modal for context-store slice contents.
@@ -32,6 +34,7 @@ export function SliceModal({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const t = useT();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -77,7 +80,7 @@ export function SliceModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("chatB.common.close")}
             className="w-8 h-8 rounded-full text-ink-500 hover:bg-ink-100 hover:text-ink-900 inline-flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />

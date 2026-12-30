@@ -21,18 +21,20 @@
  * backfilled M3 looks exactly like an M3 the student built step by step. To
  * change anything, they ask in chat.
  */
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+import type { MessageKey } from "@/app/lib/i18n/messages/en";
+
 import { ModuleBody } from "./ModuleSlices";
 
-const MODULE_LABELS: Record<string, string> = {
-  M1: "Topic",
-  M2: "Literature",
-  M3: "Design",
-  M4: "Analysis",
+const MODULE_LABELS: Record<string, MessageKey> = {
+  M1: "chatB.recon.module.M1",
+  M2: "chatB.recon.module.M2",
+  M3: "chatB.recon.module.M3",
+  M4: "chatB.recon.module.M4",
   // One writing step, not two: the discussion of findings is written INSIDE
   // the closing chapter rather than as a chapter of its own.
-  M5: "Conclusion",
+  M5: "chatB.recon.module.M5",
 };
-const label = (m: string) => MODULE_LABELS[m] ?? m;
 
 export type ReconstructedModule = {
   module: string;
@@ -65,11 +67,13 @@ function ModuleCard({
   // than drawing every card the same green tick. `undefined` means the caller
   // didn't report per-module results (the /new card before the save lands).
   const partial = status === "in_progress";
+  const t = useT();
+  const labelKey = MODULE_LABELS[item.module];
   return (
     <div className="rounded-xl border border-ink-200 bg-white p-4 flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <div className="text-[13px] font-bold text-ink-900">
-          {item.module} · {label(item.module)}
+          {item.module} · {labelKey ? t(labelKey) : item.module}
         </div>
         <span
           className={
@@ -78,19 +82,19 @@ function ModuleCard({
               : "text-[11px] font-bold text-green-700"
           }
         >
-          {partial ? "Saved — still thin" : "✓ Saved"}
+          {partial ? t("chatB.recon.savedThin") : t("chatB.recon.saved")}
         </span>
       </div>
 
       {item.rationale && (
-        <p className="text-[12px] text-ink-500 m-0 italic">Why: {item.rationale}</p>
+        <p className="text-[12px] text-ink-500 m-0 italic">{t("chatB.recon.why", { reason: item.rationale })}</p>
       )}
 
       <ModuleBody module={item.module} data={item.candidate as Record<string, any>} />
 
       {item.review.length > 0 && (
         <p className="text-[11.5px] text-ink-400 m-0">
-          Still thin: {item.review.join(", ")} — ask in chat to fill these in.
+          {t("chatB.recon.stillThin", { items: item.review.join(", ") })}
         </p>
       )}
     </div>
@@ -102,20 +106,21 @@ export function ReconstructedModules({
   reconstructing = false,
   saved = [],
 }: ReconstructedModulesProps) {
+  const t = useT();
   if (!reconstructing && items.length === 0) return null;
   const statusOf = new Map(saved.map((s) => [s.module, s.status]));
 
   return (
     <div
       role="region"
-      aria-label="Reconstructed modules"
+      aria-label={t("chatB.recon.region")}
       className="flex flex-col gap-2"
     >
       <div className="text-[13px] font-bold text-ink-900">
-        Earlier steps we reconstructed — saved and counted
+        {t("chatB.recon.title")}
       </div>
       <p className="text-[12px] text-ink-500 m-0">
-        Built from the work you imported. Want any of it changed? Just say so in chat.
+        {t("chatB.recon.body")}
       </p>
 
       {reconstructing && items.length === 0 && (
@@ -127,7 +132,7 @@ export function ReconstructedModules({
             aria-hidden="true"
             className="w-4 h-4 shrink-0 rounded-full border-2 border-ink-200 border-t-primary-600 animate-spin"
           />
-          Reconstructing earlier steps from what you imported…
+          {t("chatB.recon.loading")}
         </div>
       )}
 

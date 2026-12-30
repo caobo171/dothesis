@@ -4,6 +4,8 @@ import { Dialog, DialogPanel, DialogTitle, Transition, TransitionChild } from "@
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { Fragment } from "react";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+
 export type AnnouncementShape = {
   id: string;
   kind: string;
@@ -21,6 +23,7 @@ export function AnnouncementDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <Transition show={open} as={Fragment}>
       <Dialog as="div" className="relative z-50" onClose={onClose}>
@@ -54,7 +57,7 @@ export function AnnouncementDialog({
                   type="button"
                   onClick={onClose}
                   className="absolute right-4 top-4 text-ink-400 hover:text-ink-700"
-                  aria-label="Close"
+                  aria-label={t("app.common.close")}
                 >
                   <XMarkIcon className="h-5 w-5" />
                 </button>

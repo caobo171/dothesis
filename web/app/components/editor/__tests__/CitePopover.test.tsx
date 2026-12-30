@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render as rtlRender, screen, fireEvent, waitFor } from "@testing-library/react";
+import { LocaleProvider } from "@/app/lib/i18n/LocaleProvider";
 import { CitePopover } from "../CitePopover";
+
+const render = (ui: React.ReactElement) => rtlRender(ui, {
+  wrapper: ({ children }) => <LocaleProvider initialLocale="en" hasCookie>{children}</LocaleProvider>,
+});
 
 
 beforeEach(() => {
@@ -42,7 +47,7 @@ describe("CitePopover", () => {
 
   it("shows empty-pool CTA when references list is empty", async () => {
     (global.fetch as any) = vi.fn().mockResolvedValue({ ok: true, json: async () => [] });
-    render(<CitePopover projectId="p1" onSelect={() => {}} onClose={() => {}} />);
+    rtlRender(<LocaleProvider initialLocale="vi" hasCookie><CitePopover projectId="p1" onSelect={() => {}} onClose={() => {}} /></LocaleProvider>);
     await waitFor(() => expect(screen.getByText(/Thư viện chưa có nguồn/i)).toBeInTheDocument());
   });
 

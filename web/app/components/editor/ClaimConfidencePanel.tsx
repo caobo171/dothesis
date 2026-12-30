@@ -5,6 +5,9 @@ import { AlertTriangle, ArrowLeft, Check, ChevronLeft, ChevronRight, ExternalLin
 
 import { ApiError, apiFetch } from "@/app/lib/api";
 import { tokenStore } from "@/app/lib/tokenStore";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+import type { TParams } from "@/app/lib/i18n/locale";
+import type { MessageKey } from "@/app/lib/i18n/messages/en";
 import type { ChapterName } from "./OutlineRail";
 
 export type ClaimAcceptedChapter = {
@@ -46,20 +49,41 @@ const retryableChunkError = (error: unknown) => {
   const detail = apiErrorDetail(error);
   return error instanceof ApiError && error.status === 503 && detail?.code === "claim_review_failed" && detail?.retryable === true;
 };
-const reviewErrorMessage = (error: unknown) => {
+const reviewErrorMessage = (error: unknown, t: T) => {
   const detail = apiErrorDetail(error);
-  if (detail?.code === "claim_review_budget") return "Đã chạm ngưỡng credit. Cập nhật ngưỡng rồi tiếp tục đánh giá.";
-  if (detail?.code === "claim_review_pending") return "Lượt gọi trước vẫn đang hoàn tất. Vui lòng đợi rồi tiếp tục.";
+  if (detail?.code === "claim_review_budget") return t("edx.cc.errBudget");
+  if (detail?.code === "claim_review_pending") return t("edx.cc.errPending");
   if (detail?.code === "claim_review_failed" && typeof detail?.message === "string") return detail.message;
-  return error instanceof Error ? error.message : "Không thể tiếp tục đánh giá nhận định.";
+  return error instanceof Error ? error.message : t("edx.cc.errContinue");
 };
-const labels: Record<string, string> = {
-  citation_opportunity: "Bổ sung nguồn", supported: "Đã có nguồn hỗ trợ", partial_support: "Bằng chứng một phần", needs_source: "Chưa tìm được nguồn",
-  unsupported: "Chưa có bằng chứng", weakly_supported: "Hỗ trợ một phần", misrepresented: "Diễn giải chưa đúng",
-  overstated: "Khẳng định quá mức", contradicted: "Mâu thuẫn", unverifiable: "Chưa thể xác minh", assessment_failed: "Chưa đánh giá được",
+type T = (key: MessageKey, params?: TParams) => string;
+
+const labels: Record<string, MessageKey> = {
+  citation_opportunity: "edx.cc.class.citation_opportunity",
+  supported: "edx.cc.class.supported",
+  partial_support: "edx.cc.class.partial_support",
+  needs_source: "edx.cc.class.needs_source",
+  unsupported: "edx.cc.class.unsupported",
+  weakly_supported: "edx.cc.class.weakly_supported",
+  misrepresented: "edx.cc.class.misrepresented",
+  overstated: "edx.cc.class.overstated",
+  contradicted: "edx.cc.class.contradicted",
+  unverifiable: "edx.cc.class.unverifiable",
+  assessment_failed: "edx.cc.class.assessment_failed",
 };
-const evidenceLabels: Record<ClaimEvidence["relation"], string> = { supports: "Hỗ trợ", partial: "Hỗ trợ một phần", contradicts: "Mâu thuẫn", irrelevant: "Không liên quan" };
-const chapterLabels: Record<string, string> = { intro: "Mở đầu", lit_review: "Tổng quan tài liệu", methodology: "Phương pháp", results: "Kết quả", conclusion: "Kết luận" };
+const evidenceLabels: Record<ClaimEvidence["relation"], MessageKey> = {
+  supports: "edx.cc.rel.supports",
+  partial: "edx.cc.rel.partial",
+  contradicts: "edx.cc.rel.contradicts",
+  irrelevant: "edx.cc.rel.irrelevant",
+};
+const chapterLabels: Record<string, MessageKey> = {
+  intro: "edx.cc.chapter.intro",
+  lit_review: "edx.cc.chapter.lit_review",
+  methodology: "edx.cc.chapter.methodology",
+  results: "edx.cc.chapter.results",
+  conclusion: "edx.cc.chapter.conclusion",
+};
 
 export function ClaimConfidencePanel({ projectId, onBack, onFlush, onAccepted, onSelectChapter, onReviewChange, reviewSnapshot, onOpenReview }: {
   projectId: string;
@@ -71,6 +95,11 @@ export function ClaimConfidencePanel({ projectId, onBack, onFlush, onAccepted, o
   reviewSnapshot?: ClaimReview | null;
   onOpenReview?: () => void;
 }) {
+  const t = useT();
+  // Async paths read through a ref: a language switch must not restart the
+  // load effect, which resets the panel.
+  const tRef = useRef(t);
+  tRef.current = t;
   const [review, setReview] = useState<ClaimReview | null>(() => claimSessionCache.get(cacheKey(projectId)) ?? null);
   const onReviewChangeRef = useRef(onReviewChange);
   onReviewChangeRef.current = onReviewChange;
@@ -162,7 +191,7 @@ export function ClaimConfidencePanel({ projectId, onBack, onFlush, onAccepted, o
       })
       .catch((exc) => {
         if (requestRef.current === request && projectRef.current === projectId && cacheKey(projectId) === key) {
-          setError(exc instanceof Error ? exc.message : "Không thể tải lần đánh giá gần nhất.");
+          setError(exc instanceof Error ? exc.message : tRef.current("edx.cc.errLatest"));
         }
       })
       .finally(() => {
@@ -252,7 +281,7 @@ export function ClaimConfidencePanel({ projectId, onBack, onFlush, onAccepted, o
         const next = await apiFetch(`/projects/${requestProject}/m5/claims/${current.review_id}/next`, { method: "POST" }) as ClaimReview & { progress?: ClaimProgress };
         if (requestRef.current !== request || projectRef.current !== requestProject || cacheKey(requestProject) !== key || stopRef.current) return;
         current = next;
-        if (!current) throw new Error("Máy chủ không trả về tiến độ đánh giá.");
+        if (!current) throw new Error(tRef.current("edx.cc.errNoProgress"));
         if (next.progress) setProgress(next.progress);
         saveReview(current, requestProject, key);
         // A completed checkpoint means a later chunk gets its own one retry.
@@ -281,7 +310,7 @@ export function ClaimConfidencePanel({ projectId, onBack, onFlush, onAccepted, o
           const settled = await waitForPendingBilling(current.review_id, request, requestProject, key);
           if (requestRef.current !== request || projectRef.current !== requestProject || cacheKey(requestProject) !== key || stopRef.current) return;
           if (settled === "ready") continue;
-          setError("Lượt gọi trước chưa hoàn tất sau 2 phút. Bạn có thể tiếp tục lại sau.");
+          setError(tRef.current("edx.cc.errPendingTimeout"));
           return;
         }
         if (retryableChunkError(exc) && retriesForChunk < 1 && !stopRef.current) {
@@ -299,7 +328,7 @@ export function ClaimConfidencePanel({ projectId, onBack, onFlush, onAccepted, o
           continue;
         }
         setRetryingChunk(null);
-        setError(reviewErrorMessage(exc));
+        setError(reviewErrorMessage(exc, tRef.current));
         return;
       }
     }
@@ -323,7 +352,7 @@ export function ClaimConfidencePanel({ projectId, onBack, onFlush, onAccepted, o
       if (requestRef.current !== request || projectRef.current !== requestProject || cacheKey(requestProject) !== key) return;
       await runChunks(started, request, requestProject, key);
     } catch (exc) {
-      if (requestRef.current === request && projectRef.current === requestProject && cacheKey(requestProject) === key) setError(exc instanceof Error ? exc.message : "Không thể bắt đầu đánh giá nhận định.");
+      if (requestRef.current === request && projectRef.current === requestProject && cacheKey(requestProject) === key) setError(exc instanceof Error ? exc.message : tRef.current("edx.cc.errStart"));
     } finally {
       if (requestRef.current === request && projectRef.current === requestProject && cacheKey(requestProject) === key) { setRunning(false); setPendingBilling(false); }
       if (operationVersionRef.current === operation) operationRef.current = false;
@@ -358,7 +387,7 @@ export function ClaimConfidencePanel({ projectId, onBack, onFlush, onAccepted, o
       }
     } catch (exc) {
       if (requestRef.current === request && projectRef.current === requestProject && cacheKey(requestProject) === key) {
-        setError(exc instanceof Error ? exc.message : "Không thể cập nhật ngưỡng credit.");
+        setError(exc instanceof Error ? exc.message : tRef.current("edx.cc.errBudgetUpdate"));
       }
     } finally {
       if (requestRef.current === request) setBudgetUpdating(false);
@@ -394,32 +423,32 @@ export function ClaimConfidencePanel({ projectId, onBack, onFlush, onAccepted, o
           prose: response.chapter.prose, documentFingerprint: response.chapter.document_fingerprint });
       }
     } catch (exc) {
-      if (requestRef.current === request && projectRef.current === requestProject && cacheKey(requestProject) === key) setError(exc instanceof Error ? exc.message : action === "accept" ? "Không thể chấp nhận đề xuất." : "Không thể bỏ đề xuất.");
+      if (requestRef.current === request && projectRef.current === requestProject && cacheKey(requestProject) === key) setError(exc instanceof Error ? exc.message : tRef.current(action === "accept" ? "edx.acceptFailed" : "edx.rejectFailed"));
     } finally { if (requestRef.current === request) setBusyId(null); decisionRef.current = false; }
   };
 
   return <div className="h-full overflow-y-auto bg-[#fbfbfa] p-3.5">
     <div className="rounded-2xl border border-ink-100 bg-white p-4">
-      <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[.1em] text-primary-600 hover:underline"><ArrowLeft className="h-3 w-3" /> Review</button>
-      <h3 className="mt-2 text-[17px] font-semibold tracking-[-.02em] text-ink-900">Độ tin cậy của nhận định</h3>
-      <p className="mt-2 text-[12px] leading-5 text-ink-600">Tìm nguồn học thuật và đối chiếu bằng chứng cho từng nhận định. Kết quả chỉ tạo đề xuất; không tự thay đổi luận văn.</p>
-      {loadingLatest ? <p role="status" className="mt-3 text-xs text-ink-500"><Loader2 className="mr-1 inline h-3.5 w-3.5 animate-spin" />Đang tải lần đánh giá gần nhất…</p> : !review ? <>
+      <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[.1em] text-primary-600 hover:underline"><ArrowLeft className="h-3 w-3" /> {t("edx.cc.back")}</button>
+      <h3 className="mt-2 text-[17px] font-semibold tracking-[-.02em] text-ink-900">{t("edx.cc.title")}</h3>
+      <p className="mt-2 text-[12px] leading-5 text-ink-600">{t("edx.cc.intro")}</p>
+      {loadingLatest ? <p role="status" className="mt-3 text-xs text-ink-500"><Loader2 className="mr-1 inline h-3.5 w-3.5 animate-spin" />{t("edx.cc.loading")}</p> : !review ? <>
         <CreditLimitInput value={creditLimit} onChange={setCreditLimit} />
-        <p className="mb-0 mt-1 text-[10.5px] leading-4 text-ink-500">Ngưỡng dừng: {creditLimit} credit. Hệ thống dừng trước lượt mô hình tiếp theo khi đã chạm ngưỡng.</p>
-        <button type="button" onClick={() => void start()} disabled={running} className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary-600 px-3 text-[11px] font-semibold text-white disabled:opacity-60"><Play className="h-3.5 w-3.5" />Bắt đầu đánh giá</button>
+        <p className="mb-0 mt-1 text-[10.5px] leading-4 text-ink-500">{t("edx.cc.limitNote", { limit: creditLimit })}</p>
+        <button type="button" onClick={() => void start()} disabled={running} className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary-600 px-3 text-[11px] font-semibold text-white disabled:opacity-60"><Play className="h-3.5 w-3.5" />{t("edx.cc.start")}</button>
       </> : <>
         <Coverage review={review} running={running} error={error} />
         <BillingSummary billing={review.billing} />
         <ActivityHistory progress={progress} running={running} retryingChunk={retryingChunk} />
         <div className="mt-3 flex flex-wrap gap-2">
           {review.status === "running" && !running && <><CreditLimitInput value={creditLimit} onChange={setCreditLimit} disabled={budgetUpdating} className="mt-0" />
-            <button type="button" onClick={() => void updateBudget()} disabled={budgetUpdating} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 text-[11px] font-semibold text-ink-700 disabled:opacity-60">{budgetUpdating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}Cập nhật ngưỡng</button></>}
-          {review.status === "running" && !running && <button type="button" onClick={resume} disabled={budgetUpdating} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary-600 px-2.5 text-[11px] font-semibold text-white disabled:opacity-60"><Play className="h-3.5 w-3.5" />Tiếp tục</button>}
-          {running && <button type="button" onClick={stop} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 text-[11px] font-semibold text-ink-700"><Pause className="h-3.5 w-3.5" />Dừng sau đoạn này</button>}
-          {!running && <button type="button" onClick={() => void start()} disabled={running || budgetUpdating} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 text-[11px] font-semibold text-ink-700 disabled:opacity-60"><RotateCcw className="h-3.5 w-3.5" />Đánh giá lại</button>}
+            <button type="button" onClick={() => void updateBudget()} disabled={budgetUpdating} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 text-[11px] font-semibold text-ink-700 disabled:opacity-60">{budgetUpdating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{t("edx.cc.updateLimit")}</button></>}
+          {review.status === "running" && !running && <button type="button" onClick={resume} disabled={budgetUpdating} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary-600 px-2.5 text-[11px] font-semibold text-white disabled:opacity-60"><Play className="h-3.5 w-3.5" />{t("edx.cc.resume")}</button>}
+          {running && <button type="button" onClick={stop} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 text-[11px] font-semibold text-ink-700"><Pause className="h-3.5 w-3.5" />{t("edx.cc.stop")}</button>}
+          {!running && <button type="button" onClick={() => void start()} disabled={running || budgetUpdating} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 text-[11px] font-semibold text-ink-700 disabled:opacity-60"><RotateCcw className="h-3.5 w-3.5" />{t("edx.cc.rerun")}</button>}
         </div>
-        {stopRequested && running && <p className="mt-2 text-[10.5px] text-ink-500">Sẽ dừng sau đoạn đang xử lý. Bạn có thể tiếp tục sau.</p>}
-        {pendingBilling && <p role="status" className="mt-2 text-[10.5px] text-ink-500"><Loader2 className="mr-1 inline h-3 w-3 animate-spin" />Đang chờ mô hình hoàn tất; sẽ tự tiếp tục.</p>}
+        {stopRequested && running && <p className="mt-2 text-[10.5px] text-ink-500">{t("edx.cc.stopping")}</p>}
+        {pendingBilling && <p role="status" className="mt-2 text-[10.5px] text-ink-500"><Loader2 className="mr-1 inline h-3 w-3 animate-spin" />{t("edx.cc.waitingModel")}</p>}
       </>}
       {error && <p role="alert" className="mt-3 text-[11px] leading-5 text-red-700">{error}</p>}
     </div>
@@ -430,25 +459,26 @@ export function ClaimConfidencePanel({ projectId, onBack, onFlush, onAccepted, o
         onOpenReview?.();
         if (first) onSelectChapter?.(first.chapter);
       }} />}
-    {review && !suggestions.length && review.status === "completed" && <p className="mt-4 rounded-xl border border-ink-100 bg-white p-4 text-center text-[12px] text-ink-500">Không có đề xuất chỉnh sửa cho các nhận định đã đánh giá.</p>}
+    {review && !suggestions.length && review.status === "completed" && <p className="mt-4 rounded-xl border border-ink-100 bg-white p-4 text-center text-[12px] text-ink-500">{t("edx.cc.noSuggestions")}</p>}
   </div>;
 }
 
-function friendlyReviewWarning(warning: string) {
+function friendlyReviewWarning(warning: string, t: T) {
   if (warning.includes("chưa xác minh được metadata") || warning.includes("không xác minh được thông tin xuất bản")) {
     return {
-      title: "Nguồn thiếu thông tin đã được tự động loại",
-      message: "Bạn không cần làm gì. Nguồn này không xuất hiện trong các đề xuất có thể chấp nhận; các đề xuất còn lại vẫn dùng nguồn đã xác minh.",
+      title: t("edx.cc.warnMetaTitle"),
+      message: t("edx.cc.warnMetaBody"),
     };
   }
   return {
-    title: "Một mục đã được hệ thống bỏ qua",
-    message: `${warning} Các đề xuất đã hoàn tất vẫn có thể xem và chấp nhận bình thường.`,
+    title: t("edx.cc.warnSkippedTitle"),
+    message: t("edx.cc.warnSkippedBody", { warning }),
   };
 }
 
 function ReviewWarnings({ warnings }: { warnings: string[] }) {
-  const notices = warnings.map(friendlyReviewWarning);
+  const t = useT();
+  const notices = warnings.map(warning => friendlyReviewWarning(warning, t));
   return <div className="mt-3 space-y-2">
     {notices.map((notice, index) => <div key={`${notice.title}:${index}`} className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2.5 text-[11px] leading-5 text-amber-900">
       <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
@@ -458,16 +488,17 @@ function ReviewWarnings({ warnings }: { warnings: string[] }) {
   </div>;
 }
 
-const reviewCategories = [
-  { label: "Diễn giải sai", kinds: ["misrepresented"] },
-  { label: "Mâu thuẫn", kinds: ["contradicted"] },
-  { label: "Chưa có bằng chứng", kinds: ["citation_opportunity", "needs_source", "unsupported"] },
-  { label: "Bằng chứng yếu", kinds: ["partial_support", "weakly_supported"] },
-  { label: "Khẳng định quá mức", kinds: ["overstated"] },
-  { label: "Chưa thể xác minh", kinds: ["unverifiable", "assessment_failed"] },
+const reviewCategories: Array<{ labelKey: MessageKey; kinds: string[] }> = [
+  { labelKey: "edx.cc.cat.misrepresented", kinds: ["misrepresented"] },
+  { labelKey: "edx.cc.cat.contradicted", kinds: ["contradicted"] },
+  { labelKey: "edx.cc.cat.noEvidence", kinds: ["citation_opportunity", "needs_source", "unsupported"] },
+  { labelKey: "edx.cc.cat.weak", kinds: ["partial_support", "weakly_supported"] },
+  { labelKey: "edx.cc.cat.overstated", kinds: ["overstated"] },
+  { labelKey: "edx.cc.cat.unverifiable", kinds: ["unverifiable", "assessment_failed"] },
 ];
 
 function ReviewBreakdown({ review, running, onReview }: { review: ClaimReview; running: boolean; onReview: () => void }) {
+  const t = useT();
   const pending = review.suggestions.filter(item => item.status === "pending");
   const counts = reviewCategories.map(category => ({
     ...category,
@@ -475,14 +506,14 @@ function ReviewBreakdown({ review, running, onReview }: { review: ClaimReview; r
   }));
   return <section className="mt-3 rounded-2xl border border-ink-100 bg-white p-4">
     {!running && <>
-      <h4 className="m-0 text-base font-semibold text-ink-900">Kết quả</h4>
-      <p className="mb-0 mt-2 text-[11.5px] leading-5 text-ink-600">Đã tìm và đối chiếu nguồn học thuật. Mở chế độ xem đề xuất để kiểm tra từng thay đổi ngay tại câu liên quan trong bài viết.</p>
-      <button type="button" onClick={onReview} disabled={!pending.length} className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-3 text-xs font-semibold text-white shadow-sm hover:bg-primary-700 disabled:opacity-45"><Play className="h-4 w-4" />Xem đề xuất trong bài</button>
+      <h4 className="m-0 text-base font-semibold text-ink-900">{t("edx.cc.results")}</h4>
+      <p className="mb-0 mt-2 text-[11.5px] leading-5 text-ink-600">{t("edx.cc.resultsBody")}</p>
+      <button type="button" onClick={onReview} disabled={!pending.length} className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-3 text-xs font-semibold text-white shadow-sm hover:bg-primary-700 disabled:opacity-45"><Play className="h-4 w-4" />{t("edx.cc.viewInText")}</button>
     </>}
-    <p className={`${running ? "mt-0" : "mt-4"} mb-2 text-[10px] font-bold uppercase tracking-[.08em] text-ink-500`}>Phân loại chi tiết</p>
+    <p className={`${running ? "mt-0" : "mt-4"} mb-2 text-[10px] font-bold uppercase tracking-[.08em] text-ink-500`}>{t("edx.cc.breakdown")}</p>
     <div className="space-y-2">
-      <div className="flex items-center justify-between rounded-xl border border-primary-300 bg-primary-50 px-3 py-2.5 text-xs font-semibold text-primary-700"><span>Tất cả đề xuất</span><span>{pending.length}</span></div>
-      {counts.map(category => <div key={category.label} className="flex items-center justify-between rounded-xl border border-ink-100 px-3 py-2.5 text-xs text-ink-700"><span>{category.label}</span>{category.count ? <span className="font-semibold text-ink-900">{category.count}</span> : <Check className="h-4 w-4 text-emerald-600" />}</div>)}
+      <div className="flex items-center justify-between rounded-xl border border-primary-300 bg-primary-50 px-3 py-2.5 text-xs font-semibold text-primary-700"><span>{t("edx.cc.allSuggestions")}</span><span>{pending.length}</span></div>
+      {counts.map(category => <div key={category.labelKey} className="flex items-center justify-between rounded-xl border border-ink-100 px-3 py-2.5 text-xs text-ink-700"><span>{t(category.labelKey)}</span>{category.count ? <span className="font-semibold text-ink-900">{category.count}</span> : <Check className="h-4 w-4 text-emerald-600" />}</div>)}
     </div>
   </section>;
 }
@@ -490,73 +521,77 @@ function ReviewBreakdown({ review, running, onReview }: { review: ClaimReview; r
 function CreditLimitInput({ value, onChange, disabled = false, className = "mt-3" }: {
   value: number; onChange: (value: number) => void; disabled?: boolean; className?: string;
 }) {
-  return <label className={`${className} block text-[11px] font-semibold text-ink-700`}>Giới hạn credit
-    <input aria-label="Giới hạn credit" type="number" min={1} max={500} step={1} value={value} disabled={disabled}
+  const t = useT();
+  return <label className={`${className} block text-[11px] font-semibold text-ink-700`}>{t("edx.cc.creditLimit")}
+    <input aria-label={t("edx.cc.creditLimit")} type="number" min={1} max={500} step={1} value={value} disabled={disabled}
       onChange={event => onChange(Math.min(500, Math.max(1, Math.trunc(event.currentTarget.valueAsNumber || 1))))}
       className="ml-2 h-8 w-20 rounded-lg border border-ink-200 bg-white px-2 text-[12px] text-ink-800 disabled:opacity-60" />
   </label>;
 }
 
 function BillingSummary({ billing }: { billing?: Billing }) {
+  const t = useT();
   if (!billing) return null;
   const tokens = billing.prompt_tokens + billing.completion_tokens;
   return <div className="mt-3 rounded-xl border border-ink-100 bg-white p-3 text-[10.5px] leading-4 text-ink-600">
-    <p className="m-0 font-semibold text-ink-700">Đã dùng {billing.credits_charged} / {billing.credits_limit} credit · {tokens} token</p>
-    <p className="mb-0 mt-1">Ngưỡng dừng: {billing.credits_limit} credit. Khi chạm ngưỡng, hệ thống dừng trước lượt mô hình tiếp theo; lượt đang chạy có thể hoàn tất sau ngưỡng.</p>
-    <p className="mb-0 mt-1">Kết quả tìm kiếm hoặc định danh từ bộ nhớ đệm không tạo lượt mô hình mới và không tính thêm credit.</p>
+    <p className="m-0 font-semibold text-ink-700">{t("edx.cc.used", { used: billing.credits_charged, limit: billing.credits_limit, tokens })}</p>
+    <p className="mb-0 mt-1">{t("edx.cc.usedNote", { limit: billing.credits_limit })}</p>
+    <p className="mb-0 mt-1">{t("edx.cc.cacheNote")}</p>
   </div>;
 }
 
 function Coverage({ review, running, error }: { review: ClaimReview; running: boolean; error: string | null }) {
+  const t = useT();
   const coverage = review.coverage;
   const pct = coverage.chars_total ? Math.min(100, Math.round(coverage.chars_processed / coverage.chars_total * 100)) : 0;
   const failed = coverage.claims_failed ?? 0;
-  const status = review.status === "completed" ? (failed ? "Đã quét" : "Đã đánh giá") : running ? "Đang đánh giá" : error ? "Đã dừng do lỗi" : "Đã tạm dừng";
-  return <div className="mt-4 rounded-xl bg-ink-50 p-3"><div className="flex justify-between text-[11px] text-ink-700"><span>{status} {review.chunks_completed}/{review.chunks_total} đoạn</span><span>{pct}% văn bản</span></div><div className="mt-2 h-1.5 overflow-hidden rounded bg-ink-200"><div className="h-full bg-primary-600 transition-all" style={{ width: `${pct}%` }} /></div><p className="mb-0 mt-2 text-[10.5px] leading-4 text-ink-500">{coverage.claims_assessed}/{coverage.claims_total} nhận định đã đối chiếu · {coverage.claims_unresolved} chưa giải quyết{failed ? ` · ${failed} chưa đánh giá được` : ""} · {review.sources_verified_unique} nguồn đã xác minh riêng biệt</p></div>;
+  const statusKey: MessageKey = review.status === "completed" ? (failed ? "edx.cc.cov.scanned" : "edx.cc.cov.assessed") : running ? "edx.cc.cov.running" : error ? "edx.cc.cov.error" : "edx.cc.cov.paused";
+  return <div className="mt-4 rounded-xl bg-ink-50 p-3"><div className="flex justify-between text-[11px] text-ink-700"><span>{t(statusKey, { done: review.chunks_completed, total: review.chunks_total })}</span><span>{t("edx.cc.cov.text", { pct })}</span></div><div className="mt-2 h-1.5 overflow-hidden rounded bg-ink-200"><div className="h-full bg-primary-600 transition-all" style={{ width: `${pct}%` }} /></div><p className="mb-0 mt-2 text-[10.5px] leading-4 text-ink-500">{t("edx.cc.cov.checked", { done: coverage.claims_assessed, total: coverage.claims_total })} · {t("edx.cc.cov.unresolved", { count: coverage.claims_unresolved })}{failed ? ` · ${t("edx.cc.cov.failed", { count: failed })}` : ""} · {t("edx.cc.cov.sources", { count: review.sources_verified_unique })}</p></div>;
 }
 
-const activityLabels: Record<string, string> = {
-  queued: "Đã xếp hàng cho đoạn tiếp theo",
-  analyzing: "Đang nhận diện nhận định",
-  claims_identified: "Đã nhận diện nhận định",
-  searching: "Đang tìm nguồn học thuật",
-  search_queued: "Đã xếp truy vấn tìm nguồn",
-  parallel_searching: "Đang tra cứu song song",
-  parallel_verifying: "Đang xác minh song song",
-  verifying: "Đang xác minh thư mục nguồn",
-  search_results: "Đã nhận kết quả tìm kiếm",
-  evaluating: "Đang đối chiếu bằng chứng",
-  chunk_done: "Đã hoàn tất đoạn",
-  budget_paused: "Đã dừng theo ngưỡng credit",
-  pending_billing: "Đang chờ lượt gọi trước hoàn tất",
-  retrying: "Đang thử lại đoạn",
-  error: "Đoạn này chưa hoàn tất",
+const activityLabels: Record<string, MessageKey> = {
+  queued: "edx.cc.act.queued",
+  analyzing: "edx.cc.act.analyzing",
+  claims_identified: "edx.cc.act.claims_identified_label",
+  searching: "edx.cc.act.searching",
+  search_queued: "edx.cc.act.search_queued",
+  parallel_searching: "edx.cc.act.parallel_searching_label",
+  parallel_verifying: "edx.cc.act.parallel_verifying_label",
+  verifying: "edx.cc.act.verifying_label",
+  search_results: "edx.cc.act.search_results_label",
+  evaluating: "edx.cc.act.evaluating_label",
+  chunk_done: "edx.cc.act.chunk_done_label",
+  budget_paused: "edx.cc.act.budget_paused",
+  pending_billing: "edx.cc.act.pending_billing",
+  retrying: "edx.cc.act.retrying_label",
+  error: "edx.cc.act.error",
 };
 
-function activityText(activity: ClaimProgress["activities"][number]) {
+function activityText(activity: ClaimProgress["activities"][number], t: T) {
   switch (activity.stage) {
-    case "analyzing": return `Đang phân tích đoạn ${activity.count ?? ""}`.trim();
-    case "claims_identified": return `Đã nhận diện ${activity.count ?? 0} nhận định`;
-    case "search_results": return `Đã tìm được ${activity.count ?? 0} nguồn`;
-    case "parallel_searching": return `Đang tra cứu song song ${activity.count ?? 0} truy vấn`;
-    case "parallel_verifying": return `Đang xác minh song song ${activity.count ?? 0} nguồn`;
-    case "verifying": return `Đang xác minh nguồn ${activity.count ?? ""}`.trim();
-    case "evaluating": return `Đang đối chiếu ${activity.count ?? 0} nguồn`;
-    case "chunk_done": return `Đã hoàn tất đoạn ${activity.count ?? ""}`.trim();
-    case "retrying": return `Đang thử lại đoạn ${activity.count ?? ""} (1/1)`.trim();
-    default: return activityLabels[activity.stage] ?? activity.stage;
+    case "analyzing": return t("edx.cc.act.analyzingN", { count: activity.count ?? "" }).trim();
+    case "claims_identified": return t("edx.cc.act.claimsN", { count: activity.count ?? 0 });
+    case "search_results": return t("edx.cc.act.resultsN", { count: activity.count ?? 0 });
+    case "parallel_searching": return t("edx.cc.act.parallelSearchN", { count: activity.count ?? 0 });
+    case "parallel_verifying": return t("edx.cc.act.parallelVerifyN", { count: activity.count ?? 0 });
+    case "verifying": return t("edx.cc.act.verifyingN", { count: activity.count ?? "" }).trim();
+    case "evaluating": return t("edx.cc.act.evaluatingN", { count: activity.count ?? 0 });
+    case "chunk_done": return t("edx.cc.act.chunkDoneN", { count: activity.count ?? "" }).trim();
+    case "retrying": return t("edx.cc.act.retryingN", { count: activity.count ?? "" }).trim();
+    default: return activityLabels[activity.stage] ? t(activityLabels[activity.stage]) : activity.stage;
   }
 }
 
 function ActivityHistory({ progress, running, retryingChunk }: { progress: ClaimProgress | null; running: boolean; retryingChunk: number | null }) {
+  const t = useT();
   const activities: ClaimProgress["activities"] = [...(Array.isArray(progress?.activities) ? progress.activities : []), ...(retryingChunk === null ? [] : [{ stage: "retrying", count: retryingChunk }])];
   if (!activities.length) return null;
   return <div aria-live="polite" className="mt-3 rounded-xl border border-ink-100 bg-white p-3">
-    <p className="m-0 text-[10px] font-bold uppercase tracking-[.08em] text-ink-500">Hoạt động tìm nguồn</p>
+    <p className="m-0 text-[10px] font-bold uppercase tracking-[.08em] text-ink-500">{t("edx.cc.activityTitle")}</p>
     <ol className="mb-0 mt-2 max-h-[180px] space-y-1.5 overflow-y-auto pl-4 text-[10.5px] leading-4 text-ink-600">
       {[...activities].reverse().map((activity, index) => <li key={`${activity.at ?? index}:${activity.stage}`} className="pl-0.5">
-        {running && index === 0 && <Loader2 aria-label="Đang xử lý" className="mr-1 inline h-3 w-3 animate-spin text-primary-600" />}
-        <span>{activityText(activity)}</span>
+        {running && index === 0 && <Loader2 aria-label={t("edx.processing")} className="mr-1 inline h-3 w-3 animate-spin text-primary-600" />}
+        <span>{activityText(activity, t)}</span>
         {activity.query && <span className="text-ink-500"> · “{activity.query}”</span>}
       </li>)}
     </ol>
@@ -564,13 +599,14 @@ function ActivityHistory({ progress, running, retryingChunk }: { progress: Claim
 }
 
 function SuggestionCard({ item, position, total, busy, onPrevious, onNext, onJump, onAccept, onReject }: { item: ClaimSuggestion; position: number; total: number; busy: boolean; onPrevious: () => void; onNext: () => void; onJump: () => void; onAccept: () => void; onReject: () => void }) {
+  const t = useT();
   const sourceUrl = safeUrl(item.source?.url) ?? (item.source?.doi ? `https://doi.org/${item.source.doi.replace(/^https?:\/\/doi\.org\//i, "")}` : undefined);
   const evidenceUrl = safeUrl(item.evidence?.source_url);
   const acceptDisabled = busy || item.status !== "pending" || !item.actionable;
   const rejectDisabled = busy || item.status !== "pending";
-  return <article className="mt-3 rounded-2xl border border-ink-100 bg-white p-4"><div className="flex items-start justify-between gap-3"><div><span className="rounded bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-800">{labels[item.classification] ?? item.classification}</span><p className="mb-0 mt-2 text-[10.5px] font-semibold text-ink-400">{chapterLabels[item.chapter] ?? item.chapter} · {position + 1}/{total}</p></div><div className="flex gap-1"><button type="button" aria-label="Đề xuất trước" disabled={position === 0} onClick={onPrevious} className="rounded p-1 text-ink-500 disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button><button type="button" aria-label="Đề xuất tiếp" disabled={position >= total - 1} onClick={onNext} className="rounded p-1 text-ink-500 disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button></div></div><p className="mt-3 text-[11.5px] leading-5 text-ink-700">{item.rationale_vi}</p><Diff oldText={item.anchor.old_text} proposedText={item.proposed_text} />
-    {item.source && <div className="mt-3 rounded-xl bg-ink-50 p-3 text-[11px]"><p className="m-0 font-semibold text-ink-800">{item.source.title}</p><p className="mb-0 mt-1 text-ink-500">{(item.source.authors ?? []).join(", ")}{item.source.year ? ` (${item.source.year})` : ""}{item.source.venue ? ` · ${item.source.venue}` : ""}</p><p className="mb-0 mt-1 text-[10px] text-ink-500">{item.source.verified ? "Đã xác minh thư mục" : "Chưa xác minh thư mục"}{item.source.provider ? ` · ${item.source.provider}` : ""}</p>{sourceUrl && <a href={sourceUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-primary-700 hover:underline">Mở nguồn <ExternalLink className="h-3 w-3" /></a>}</div>}
-    {item.evidence && <blockquote className="mt-3 border-l-2 border-primary-200 pl-3 text-[11px] leading-5 text-ink-600"><p className="m-0 text-[10px] font-semibold text-primary-700">{item.evidence.kind === "full_text" ? "Đoạn toàn văn" : "Tóm tắt"} · {evidenceLabels[item.evidence.relation]}</p><p className="mb-0 mt-1">{item.evidence.text}</p>{evidenceUrl && <a href={evidenceUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-primary-700 hover:underline">Xem bằng chứng <ExternalLink className="h-3 w-3" /></a>}</blockquote>}
-    <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={onJump} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 text-[10.5px] font-semibold text-ink-700"><FileSearch className="h-3.5 w-3.5" />Đi tới chương</button><button type="button" disabled={acceptDisabled} onClick={onAccept} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary-600 px-2.5 text-[10.5px] font-semibold text-white disabled:opacity-50">{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}Chấp nhận</button><button type="button" disabled={rejectDisabled} onClick={onReject} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 text-[10.5px] font-semibold text-ink-700 disabled:opacity-50"><X className="h-3.5 w-3.5" />Bỏ qua</button>{item.status !== "pending" && <span className="self-center text-[10.5px] text-ink-500">{item.status === "accepted" ? "Đã chấp nhận" : item.status === "rejected" ? "Đã bỏ qua" : "Đề xuất đã cũ"}</span>}</div></article>;
+  return <article className="mt-3 rounded-2xl border border-ink-100 bg-white p-4"><div className="flex items-start justify-between gap-3"><div><span className="rounded bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-800">{labels[item.classification] ? t(labels[item.classification]) : item.classification}</span><p className="mb-0 mt-2 text-[10.5px] font-semibold text-ink-400">{chapterLabels[item.chapter] ? t(chapterLabels[item.chapter]) : item.chapter} · {position + 1}/{total}</p></div><div className="flex gap-1"><button type="button" aria-label={t("edx.prevSuggestion")} disabled={position === 0} onClick={onPrevious} className="rounded p-1 text-ink-500 disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button><button type="button" aria-label={t("edx.nextSuggestion")} disabled={position >= total - 1} onClick={onNext} className="rounded p-1 text-ink-500 disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button></div></div><p className="mt-3 text-[11.5px] leading-5 text-ink-700">{item.rationale_vi}</p><Diff oldText={item.anchor.old_text} proposedText={item.proposed_text} />
+    {item.source && <div className="mt-3 rounded-xl bg-ink-50 p-3 text-[11px]"><p className="m-0 font-semibold text-ink-800">{item.source.title}</p><p className="mb-0 mt-1 text-ink-500">{(item.source.authors ?? []).join(", ")}{item.source.year ? ` (${item.source.year})` : ""}{item.source.venue ? ` · ${item.source.venue}` : ""}</p><p className="mb-0 mt-1 text-[10px] text-ink-500">{item.source.verified ? t("edx.cc.verified") : t("edx.cc.unverified")}{item.source.provider ? ` · ${item.source.provider}` : ""}</p>{sourceUrl && <a href={sourceUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-primary-700 hover:underline">{t("edx.openSource")} <ExternalLink className="h-3 w-3" /></a>}</div>}
+    {item.evidence && <blockquote className="mt-3 border-l-2 border-primary-200 pl-3 text-[11px] leading-5 text-ink-600"><p className="m-0 text-[10px] font-semibold text-primary-700">{item.evidence.kind === "full_text" ? t("edx.cc.fullText") : t("edx.cc.abstract")} · {t(evidenceLabels[item.evidence.relation])}</p><p className="mb-0 mt-1">{item.evidence.text}</p>{evidenceUrl && <a href={evidenceUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-primary-700 hover:underline">{t("edx.cc.viewEvidence")} <ExternalLink className="h-3 w-3" /></a>}</blockquote>}
+    <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={onJump} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 text-[10.5px] font-semibold text-ink-700"><FileSearch className="h-3.5 w-3.5" />{t("edx.goToChapter")}</button><button type="button" disabled={acceptDisabled} onClick={onAccept} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary-600 px-2.5 text-[10.5px] font-semibold text-white disabled:opacity-50">{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}{t("edx.accept")}</button><button type="button" disabled={rejectDisabled} onClick={onReject} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-200 px-2.5 text-[10.5px] font-semibold text-ink-700 disabled:opacity-50"><X className="h-3.5 w-3.5" />{t("edx.skip")}</button>{item.status !== "pending" && <span className="self-center text-[10.5px] text-ink-500">{item.status === "accepted" ? t("edx.cc.accepted") : item.status === "rejected" ? t("edx.cc.dismissed") : t("edx.cc.outdated")}</span>}</div></article>;
 }
-function Diff({ oldText, proposedText }: { oldText: string; proposedText: string | null }) { return <div className="mt-3 space-y-2 text-[11px] leading-5"><div className="rounded-lg bg-red-50 p-2.5 text-red-900"><span className="block text-[9px] font-bold uppercase text-red-700">Hiện tại</span>{oldText}</div>{proposedText && <div className="rounded-lg bg-emerald-50 p-2.5 text-emerald-900"><span className="block text-[9px] font-bold uppercase text-emerald-700">Đề xuất</span>{proposedText}</div>}</div>; }
+function Diff({ oldText, proposedText }: { oldText: string; proposedText: string | null }) { const t = useT(); return <div className="mt-3 space-y-2 text-[11px] leading-5"><div className="rounded-lg bg-red-50 p-2.5 text-red-900"><span className="block text-[9px] font-bold uppercase text-red-700">{t("edx.cc.current")}</span>{oldText}</div>{proposedText && <div className="rounded-lg bg-emerald-50 p-2.5 text-emerald-900"><span className="block text-[9px] font-bold uppercase text-emerald-700">{t("edx.cc.proposed")}</span>{proposedText}</div>}</div>; }

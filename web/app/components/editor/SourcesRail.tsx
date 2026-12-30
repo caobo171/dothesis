@@ -77,7 +77,7 @@ export function SourcesRail({ projectId, highlightedId, embedded = false }: { pr
     <aside className={(embedded ? "h-full w-full" : "editor-sources-rail w-[292px] shrink-0 border-l") + " overflow-y-auto border-ink-100 bg-[#fbfbfa] px-4 py-5"}>
       <div className="mb-4 flex items-start justify-between">
         <div>
-          <div className="text-[11px] font-semibold tracking-[0.08em] text-ink-400">RESEARCH</div>
+          <div className="text-[11px] font-semibold tracking-[0.08em] text-ink-400">{t("edx.sr.research")}</div>
           <h2 className="mt-0.5 text-sm font-semibold text-ink-900">
             {t("editor.sources.title", { count: refs.length })}
           </h2>
@@ -88,23 +88,23 @@ export function SourcesRail({ projectId, highlightedId, embedded = false }: { pr
       </div>
       <label className="relative mb-4 block">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-400" aria-hidden />
-        <span className="sr-only">Search sources</span>
+        <span className="sr-only">{t("edx.sr.search")}</span>
         <input
           value={query}
           onChange={event => setQuery(event.target.value)}
-          placeholder="Search sources…"
+          placeholder={t("edx.sr.searchPlaceholder")}
           className="h-9 w-full rounded-lg border border-ink-200 bg-white pl-8 pr-3 text-xs text-ink-800 outline-none transition focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
         />
       </label>
       {error ? (
-        <div role="alert" className="rounded-xl border border-red-100 bg-red-50 px-4 py-4 text-xs leading-5 text-red-700">Không thể tải thư viện nguồn. Đóng và mở lại panel để thử lại.</div>
+        <div role="alert" className="rounded-xl border border-red-100 bg-red-50 px-4 py-4 text-xs leading-5 text-red-700">{t("edx.sr.loadFailed")}</div>
       ) : refs.length === 0 ? (
         <div className="rounded-xl border border-dashed border-ink-200 bg-white px-4 py-8 text-center">
           <BookOpen className="mx-auto mb-2 h-5 w-5 text-ink-300" aria-hidden />
           <div className="text-xs leading-5 text-ink-500">{t("editor.sources.empty")}</div>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="py-8 text-center text-xs text-ink-400">No matching sources</div>
+        <div className="py-8 text-center text-xs text-ink-400">{t("edx.sr.noMatch")}</div>
       ) : (
         <ul className="space-y-2">
           {filtered.map(r => {
@@ -120,11 +120,11 @@ export function SourcesRail({ projectId, highlightedId, embedded = false }: { pr
                 </div>
                 {r.title && <div className="mt-1 line-clamp-3 leading-[1.45] text-ink-500">{r.title}</div>}
                 {_venue(r) && <div className="mt-1 text-[10px] text-ink-400">{_venue(r)}</div>}
-                {(r.abstract || r.abstract_preview) && <div className="mt-2 line-clamp-3 text-[10px] leading-[1.5] text-ink-500"><span className="mr-1 font-semibold uppercase tracking-wide text-ink-400">Abstract</span>{r.abstract || r.abstract_preview}</div>}
+                {(r.abstract || r.abstract_preview) && <div className="mt-2 line-clamp-3 text-[10px] leading-[1.5] text-ink-500"><span className="mr-1 font-semibold uppercase tracking-wide text-ink-400">{t("edx.abstract")}</span>{r.abstract || r.abstract_preview}</div>}
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px]">
                   {r.doi && <span className="inline-flex items-center gap-1 text-ink-500"><Link2 className="h-3 w-3" aria-hidden />DOI</span>}
-                  {r.verified && <span className="text-emerald-700">Metadata verified</span>}
-                  {href && <span className="font-medium text-primary-600">Open source</span>}
+                  {r.verified && <span className="text-emerald-700">{t("edx.metadataVerified")}</span>}
+                  {href && <span className="font-medium text-primary-600">{t("edx.openSourceLink")}</span>}
                 </div>
               </>
             );

@@ -6,7 +6,7 @@ import { absoluteUrl } from "../../blog/_lib/site";
 import { LegalShell } from "../../legal/_components/LegalShell";
 import { type Section, inline, renderSections } from "../../legal/_lib/inline";
 import { EMAIL, ENTITY, PRODUCT, SITE_HOST, formattedDate, legalPath, mailto } from "../../legal/_lib/site";
-import { LOCALES, type Locale, isLocale } from "../../lib/i18n/locale";
+import { type Locale, isLocale } from "../../lib/i18n/locale";
 
 /**
  * Terms of use, in both editions.
@@ -23,11 +23,10 @@ import { LOCALES, type Locale, isLocale } from "../../lib/i18n/locale";
  *   makes (`credit.note.refund`, `credit.note.deduct` in the i18n catalogue).
  *   Terms that contradicted that page would be the version that loses.
  */
-export const dynamic = "force-static";
 
-export function generateStaticParams() {
-  return LOCALES.map((locale) => ({ locale }));
-}
+// Rendered per request, not prerendered: the root layout reads the page language
+// from a request header, and a static render has none, so the English edition
+// was served as `<html lang="vi">`.
 
 const COPY: Record<Locale, { title: string; meta: (d: string) => string; lede: string; sections: Section[] }> = {
   en: {

@@ -15,19 +15,10 @@
  * checked against the API, and a set with only one language in it produces no
  * annotation at all.
  */
+import { HREFLANG } from "../../lib/i18n/language-names";
 import { type Locale } from "../../lib/i18n/locale";
 import { fetchCategories } from "./api";
 import { categoryPath } from "./site";
-
-/**
- * Language-only tags, no region.
- *
- * `vi-VN` would tell Google this page is for Vietnamese speakers *in Vietnam*
- * and quietly exclude the diaspora — a real slice of the readership, and one
- * that searches in Vietnamese from a US or Australian IP. The English edition
- * has no country at all: it is the international edition, not a US one.
- */
-export const HREFLANG: Record<Locale, string> = { vi: "vi", en: "en" };
 
 /** The other edition. There are exactly two, so "the other one" is definite. */
 export function otherLocale(locale: Locale): Locale {
@@ -59,9 +50,6 @@ export function alternateLanguages(
   languages["x-default"] = urlByLocale.vi ?? entries[0][1];
   return languages;
 }
-
-/** The reader-facing name of each edition, written in its own language. */
-export const LANGUAGE_NAME: Record<Locale, string> = { vi: "Tiếng Việt", en: "English" };
 
 /**
  * The other edition's path for this category hub, or null when there isn't one.

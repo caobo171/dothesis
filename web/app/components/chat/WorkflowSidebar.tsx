@@ -80,8 +80,8 @@ export function WorkflowSidebar({
             off-baseline house that looked broken. A real vector icon fixes it. */}
         <Link
           href="/"
-          aria-label="Home"
-          title="Home"
+          aria-label={t("chatB.sidebar.home")}
+          title={t("chatB.sidebar.home")}
           className="w-7 h-7 rounded-full text-ink-500 hover:bg-ink-50 hover:text-ink-900 inline-flex items-center justify-center transition-colors shrink-0"
         >
           <Home className="w-4 h-4" />
@@ -171,7 +171,7 @@ export function WorkflowSidebar({
         {/* Language lives in the same persistent workspace footer so a student
             can correct locale without leaving the active thesis. */}
         <div className="px-2 pb-3 pt-1.5">
-          <LocaleSwitcher />
+          <LocaleSwitcher align="left" side="top" />
         </div>
       </div>
     </aside>

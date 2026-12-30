@@ -86,8 +86,8 @@ export function ReExportBar({
           <FileText className="h-4 w-4" aria-hidden />
         </span>
         <div className="min-w-0">
-          <div className="truncate text-[13px] font-semibold text-ink-900">Thesis editor</div>
-          <div className="text-[10px] text-ink-400">Academic writing workspace</div>
+          <div className="truncate text-[13px] font-semibold text-ink-900">{t("edx.bar.title")}</div>
+          <div className="text-[10px] text-ink-400">{t("edx.bar.subtitle")}</div>
         </div>
       </div>
       <div className="text-sm">
@@ -134,7 +134,7 @@ export function ReExportBar({
 function DownloadLink({ artifact }: { artifact: ExportArtifact }) {
   const t = useT();
   const { busy, error, start } = useArtifactDownload();
-  const label = (artifact.kind || "file").toUpperCase();
+  const label = (artifact.kind || t("edx.bar.file")).toUpperCase();
 
   return (
     <button

@@ -4,6 +4,8 @@ import { createContext, ReactNode, useCallback, useEffect, useRef, useState } fr
 import { usePathname } from "next/navigation";
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+
 // Lets the chat header (rendered deep inside `children`) open the threads
 // sidebar drawer (left) and the context panel drawer (right) on mobile without
 // prop-threading through every page.
@@ -63,6 +65,7 @@ export function ChatShellLayout({
   rightPane: ReactNode;
   children: ReactNode;
 }) {
+  const t = useT();
   const hasRightPane = rightPane != null;
   const [rightWidth, setRightWidth] = useState<number>(RIGHT_DEFAULT);
   const [rightCollapsed, setRightCollapsed] = useState(false);
@@ -169,7 +172,7 @@ export function ChatShellLayout({
       <div
         role="separator"
         aria-orientation="vertical"
-        aria-label="Resize context panel"
+        aria-label={t("chatA.shell.resize")}
         onPointerDown={startDrag}
         onDoubleClick={resetWidth}
         className="flex h-full w-1.5 cursor-col-resize bg-ink-200 hover:bg-primary-300 active:bg-primary-400 transition-colors group items-center justify-center"
@@ -180,8 +183,8 @@ export function ChatShellLayout({
       <button
         type="button"
         onClick={() => setCollapsed(true)}
-        aria-label="Collapse workspace panel"
-        title="Collapse workspace panel"
+        aria-label={t("chatA.shell.collapse")}
+        title={t("chatA.shell.collapse")}
         className="absolute left-[-17px] top-[14px] z-20 flex h-8 w-8 items-center justify-center rounded-lg border border-ink-200 bg-white text-ink-500 shadow-sm transition hover:bg-ink-50 hover:text-primary-700"
       >
         <PanelRightClose className="h-4 w-4" aria-hidden />
@@ -206,8 +209,8 @@ export function ChatShellLayout({
             <button
               type="button"
               onClick={() => setCollapsed(false)}
-              aria-label="Expand workspace panel"
-              title="Expand workspace panel"
+              aria-label={t("chatA.shell.expand")}
+              title={t("chatA.shell.expand")}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-500 transition hover:bg-primary-50 hover:text-primary-700"
             >
               <PanelRightOpen className="h-4 w-4" aria-hidden />

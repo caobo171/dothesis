@@ -7,6 +7,7 @@ import { Check, ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
 
 import { apiFetch } from "@/app/lib/api";
 import { tokenStore } from "@/app/lib/tokenStore";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
 
 import { OutlineRail, CHAPTER_ORDER, type ChapterName } from "./OutlineRail";
 import { ChapterEditor } from "./ChapterEditor";
@@ -106,6 +107,7 @@ const _DEFAULT_LAYOUT = {
 
 
 export function ThesisEditor({ projectId, onBackToChat }: { projectId: string; onBackToChat?: () => void }) {
+  const t = useT();
   const url = `/api/v1/projects/${projectId}/m5/chapters`;
   const { data: chapters, mutate } = useSWR<ChapterDict>(url, fetcher);
   const { data: projectMeta } = useSWR<{
@@ -276,11 +278,11 @@ export function ThesisEditor({ projectId, onBackToChat }: { projectId: string; o
         }
       }
     } catch (error) {
-      setClaimActionError(error instanceof Error ? error.message : "Không thể xử lý toàn bộ đề xuất.");
+      setClaimActionError(error instanceof Error ? error.message : t("edx.te.bulkFailed"));
     } finally {
       setClaimBulkBusy(null);
     }
-  }, [claimBulkBusy, claimReview, onClaimAccepted, projectId, thesisSave]);
+  }, [claimBulkBusy, claimReview, onClaimAccepted, projectId, thesisSave, t]);
 
   // beforeunload warning if dirty — prevents data loss if user navigates away
   // without re-exporting unsaved prose changes.
@@ -417,7 +419,7 @@ export function ThesisEditor({ projectId, onBackToChat }: { projectId: string; o
           <div ref={scrollRef} className="editor-canvas flex-1 overflow-y-auto px-6 py-8 lg:px-10">
             <article className="editor-paper mx-auto min-h-full max-w-[900px] bg-white px-[clamp(2rem,7vw,6.25rem)] py-[clamp(2.5rem,6vw,5.5rem)] shadow-[0_1px_2px_rgba(24,31,50,0.08),0_18px_55px_rgba(24,31,50,0.08)] ring-1 ring-black/[0.04]">
             <DocumentToc
-              title={projectMeta?.context_store?.m1_topic?.research_title || projectMeta?.name || "Luận văn"}
+              title={projectMeta?.context_store?.m1_topic?.research_title || projectMeta?.name || t("edx.thesisTitle")}
               items={contents}
               onSelect={scrollToHeading}
               onSelectChapter={scrollToChapter}
@@ -462,16 +464,16 @@ export function ThesisEditor({ projectId, onBackToChat }: { projectId: string; o
           </div>
           {claimReviewOpen && currentReviewSuggestion && <div className="z-40 flex shrink-0 items-center justify-center border-t border-ink-200 bg-white/95 px-4 py-2.5 shadow-[0_-8px_30px_rgba(24,31,50,0.08)] backdrop-blur">
             <div className="flex w-full max-w-[900px] items-center gap-2 text-xs">
-              <button type="button" onClick={() => setClaimReviewOpen(false)} className="mr-auto inline-flex h-9 items-center gap-1.5 rounded-lg px-3 font-semibold text-ink-700 hover:bg-ink-50"><X className="h-4 w-4" />Tiếp tục chỉnh sửa</button>
-              <button type="button" disabled={Boolean(claimBulkBusy)} onClick={() => void decideClaimsBulk("reject")} className="h-9 rounded-lg px-3 font-semibold text-ink-700 hover:bg-ink-50 disabled:opacity-45">Bỏ qua tất cả</button>
-              <button type="button" disabled={Boolean(claimBulkBusy)} onClick={() => void decideClaimsBulk("accept")} className="h-9 rounded-lg px-3 font-semibold text-ink-700 hover:bg-ink-50 disabled:opacity-45">{claimBulkBusy === "accept" ? "Đang áp dụng…" : "Chấp nhận tất cả"}</button>
+              <button type="button" onClick={() => setClaimReviewOpen(false)} className="mr-auto inline-flex h-9 items-center gap-1.5 rounded-lg px-3 font-semibold text-ink-700 hover:bg-ink-50"><X className="h-4 w-4" />{t("edx.te.keepEditing")}</button>
+              <button type="button" disabled={Boolean(claimBulkBusy)} onClick={() => void decideClaimsBulk("reject")} className="h-9 rounded-lg px-3 font-semibold text-ink-700 hover:bg-ink-50 disabled:opacity-45">{t("edx.te.dismissAll")}</button>
+              <button type="button" disabled={Boolean(claimBulkBusy)} onClick={() => void decideClaimsBulk("accept")} className="h-9 rounded-lg px-3 font-semibold text-ink-700 hover:bg-ink-50 disabled:opacity-45">{claimBulkBusy === "accept" ? t("edx.applying") : t("edx.te.acceptAll")}</button>
               <span className="mx-1 h-6 w-px bg-ink-200" />
-              <button type="button" aria-label="Đề xuất trước" disabled={reviewPosition === 0 || Boolean(claimBulkBusy)} onClick={() => goToReviewSuggestion(reviewPosition - 1)} className="rounded-lg p-2 text-ink-600 hover:bg-ink-50 disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
+              <button type="button" aria-label={t("edx.prevSuggestion")} disabled={reviewPosition === 0 || Boolean(claimBulkBusy)} onClick={() => goToReviewSuggestion(reviewPosition - 1)} className="rounded-lg p-2 text-ink-600 hover:bg-ink-50 disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
               <span className="min-w-[56px] text-center font-semibold tabular-nums text-ink-700">{reviewPosition + 1}/{reviewSuggestions.length}</span>
-              <button type="button" aria-label="Đề xuất tiếp" disabled={reviewPosition >= reviewSuggestions.length - 1 || Boolean(claimBulkBusy)} onClick={() => goToReviewSuggestion(reviewPosition + 1)} className="rounded-lg p-2 text-ink-600 hover:bg-ink-50 disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
+              <button type="button" aria-label={t("edx.nextSuggestion")} disabled={reviewPosition >= reviewSuggestions.length - 1 || Boolean(claimBulkBusy)} onClick={() => goToReviewSuggestion(reviewPosition + 1)} className="rounded-lg p-2 text-ink-600 hover:bg-ink-50 disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
               <span className="mx-1 h-6 w-px bg-ink-200" />
-              <button type="button" disabled={Boolean(claimBulkBusy)} onClick={() => void decideClaimInline(currentReviewSuggestion, "reject")} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 font-semibold text-ink-700 hover:bg-ink-50 disabled:opacity-45"><X className="h-4 w-4" />Bỏ qua</button>
-              <button type="button" disabled={Boolean(claimBulkBusy)} onClick={() => void decideClaimInline(currentReviewSuggestion, "accept")} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-600 px-4 font-semibold text-white hover:bg-primary-700 disabled:opacity-45">{claimBulkBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}Chấp nhận</button>
+              <button type="button" disabled={Boolean(claimBulkBusy)} onClick={() => void decideClaimInline(currentReviewSuggestion, "reject")} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 font-semibold text-ink-700 hover:bg-ink-50 disabled:opacity-45"><X className="h-4 w-4" />{t("edx.skip")}</button>
+              <button type="button" disabled={Boolean(claimBulkBusy)} onClick={() => void decideClaimInline(currentReviewSuggestion, "accept")} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-600 px-4 font-semibold text-white hover:bg-primary-700 disabled:opacity-45">{claimBulkBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{t("edx.accept")}</button>
             </div>
           </div>}
           {claimActionError && <p role="alert" className="m-0 shrink-0 border-t border-red-100 bg-red-50 px-4 py-2 text-center text-xs text-red-700">{claimActionError}</p>}

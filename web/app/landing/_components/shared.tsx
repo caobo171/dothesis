@@ -9,27 +9,11 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
+import { useLandingLocale } from "../_lib/locale";
+import { landingPath } from "../_lib/paths";
+
 /** The logo mark already ships in web/public — no new asset needed. */
 export const LOGO = "/logo-mark.png";
-export const CTA_PRIMARY = "Start your thesis";
-
-/**
- * The design mocked both CTAs as in-page anchors (#start / #login). In the real
- * app those routes exist, so the marketing page points at them directly rather
- * than scrolling to a section that cannot sign anyone up.
- */
-// The product lives on its own hostname in production, so a marketing CTA has
-// to be absolute or it lands on the apex, which serves no /signup. Unset in
-// development, where one host serves everything and a relative path is right.
-const APP_ORIGIN = (process.env.NEXT_PUBLIC_APP_ORIGIN || "").replace(/\/+$/, "");
-
-export const CTA_HREF = `${APP_ORIGIN}/signup`;
-export const LOGIN_HREF = `${APP_ORIGIN}/login`;
-
-// `/` on the marketing host is the landing page (app/lib/hosts.js rewrites it),
-// and `/landing` 301s there. Pointing in-page anchors at the canonical URL
-// keeps every nav click off that redirect.
-export const LANDING_HREF = process.env.NEXT_PUBLIC_MARKETING_HOST ? "/" : "/landing";
 
 // -- tiny functional icons, currentColor, matching the product's stroke weight --
 export function IconCheck({ size = 15 }: { size?: number }) {
@@ -106,12 +90,13 @@ export function IconPlus({ size = 15 }: { size?: number }) {
 
 /** Brand lockup — the mark is the canonical asset; wordmark is serif 800. */
 export function BrandLockup({ light = false }: { light?: boolean }) {
+  const locale = useLandingLocale();
   return (
     <Link
       // The lockup is shared with the blog shell, where a bare "#top" is a
       // dead anchor. A full path scrolls the landing page the same way and
       // takes a blog reader back to the marketing page.
-      href={`${LANDING_HREF}#top`}
+      href={`${landingPath(locale)}#top`}
       style={{
         display: "inline-flex",
         alignItems: "center",

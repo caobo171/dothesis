@@ -8,6 +8,8 @@ import {
   Check, ChevronDown, Code2, Heading1, Heading2, Heading3, Heading4, Pilcrow,
 } from "lucide-react";
 import { Select } from "@/app/components/ui/select";
+import { useT, useTn } from "@/app/lib/i18n/LocaleProvider";
+import type { MessageKey } from "@/app/lib/i18n/messages/en";
 
 
 // Fonts a Vietnamese thesis is actually submitted in — Times New Roman is the
@@ -28,26 +30,26 @@ const MIN_SIZE = 8;
 const MAX_SIZE = 72;
 
 const BLOCK_TYPES = [
-  { label: "Văn bản", value: "paragraph", Icon: Pilcrow },
-  { label: "Tiêu đề 1", value: "h1", Icon: Heading1 },
-  { label: "Tiêu đề 2", value: "h2", Icon: Heading2 },
-  { label: "Tiêu đề 3", value: "h3", Icon: Heading3 },
-  { label: "Tiêu đề 4", value: "h4", Icon: Heading4 },
-  { label: "Danh sách đánh số", value: "orderedList", Icon: ListOrdered },
-  { label: "Danh sách dấu đầu dòng", value: "bulletList", Icon: List },
-  { label: "Khối mã", value: "codeBlock", Icon: Code2 },
-  { label: "Bảng", value: "table", Icon: TableIcon },
-  { label: "Trích dẫn khối", value: "blockquote", Icon: Quote },
+  { labelKey: "edx.tb.block.paragraph", value: "paragraph", Icon: Pilcrow },
+  { labelKey: "edx.tb.block.h1", value: "h1", Icon: Heading1 },
+  { labelKey: "edx.tb.block.h2", value: "h2", Icon: Heading2 },
+  { labelKey: "edx.tb.block.h3", value: "h3", Icon: Heading3 },
+  { labelKey: "edx.tb.block.h4", value: "h4", Icon: Heading4 },
+  { labelKey: "edx.tb.block.orderedList", value: "orderedList", Icon: ListOrdered },
+  { labelKey: "edx.tb.block.bulletList", value: "bulletList", Icon: List },
+  { labelKey: "edx.tb.block.codeBlock", value: "codeBlock", Icon: Code2 },
+  { labelKey: "edx.tb.block.table", value: "table", Icon: TableIcon },
+  { labelKey: "edx.tb.block.blockquote", value: "blockquote", Icon: Quote },
 ] as const;
 
 
 // Line height + paragraph gap, as named presets. 1.5 and double are what a
-// Vietnamese thesis template asks for; "Thoáng" is the middle ground most
+// Vietnamese thesis template asks for; "Normal" is the middle ground most
 // students were reaching for when they pressed Enter twice.
-export const SPACING = [
-  { label: "Gọn", lineHeight: 1.5, paraGap: 10 },
-  { label: "Vừa", lineHeight: 1.75, paraGap: 14 },
-  { label: "Rất thoáng", lineHeight: 2.4, paraGap: 32 },
+export const SPACING: { labelKey: MessageKey; lineHeight: number; paraGap: number }[] = [
+  { labelKey: "edx.tb.spacing.compact", lineHeight: 1.5, paraGap: 10 },
+  { labelKey: "edx.tb.spacing.normal", lineHeight: 1.75, paraGap: 14 },
+  { labelKey: "edx.tb.spacing.airy", lineHeight: 2.4, paraGap: 32 },
 ];
 
 
@@ -76,6 +78,8 @@ export function EditorToolbar({
   editor, fontFamily, fontSize, onFontFamily, onFontSize,
   lineHeight, paraGap, onSpacing,
 }: Props) {
+  const t = useT();
+  const tn = useTn();
   // Subscribe to just the flags the toolbar paints, so a keystroke that flips
   // bold on/off re-renders the bar without re-rendering the whole editor.
   const state = useEditorState({
@@ -142,19 +146,19 @@ export function EditorToolbar({
   return (
     <div
       role="toolbar"
-      aria-label="Định dạng"
+      aria-label={t("edx.tb.aria")}
       className="z-10 flex min-h-[48px] flex-wrap items-center gap-1 border-b border-ink-100 bg-white/95 px-4 py-2 shadow-[0_1px_0_rgba(24,31,50,0.03)] backdrop-blur"
     >
       {/* Undo / redo */}
       <ToolbarButton
-        label="Hoàn tác"
+        label={t("edx.tb.undo")}
         disabled={!state?.canUndo}
         onClick={() => editor.chain().focus().undo().run()}
       >
         <Undo2 className="w-4 h-4" />
       </ToolbarButton>
       <ToolbarButton
-        label="Làm lại"
+        label={t("edx.tb.redo")}
         disabled={!state?.canRedo}
         onClick={() => editor.chain().focus().redo().run()}
       >
@@ -165,7 +169,7 @@ export function EditorToolbar({
 
       {/* Font family (document display setting) */}
       <Select
-        ariaLabel="Phông chữ"
+        ariaLabel={t("edx.tb.font")}
         value={fontFamily}
         onValueChange={onFontFamily}
         options={FONT_FAMILIES}
@@ -176,11 +180,11 @@ export function EditorToolbar({
       <Divider />
 
       {/* Font size stepper (document display setting) */}
-      <ToolbarButton label="Giảm cỡ chữ" onClick={() => onFontSize(clampSize(fontSize - 1))}>
+      <ToolbarButton label={t("edx.tb.smaller")} onClick={() => onFontSize(clampSize(fontSize - 1))}>
         <Minus className="w-4 h-4" />
       </ToolbarButton>
       <input
-        aria-label="Cỡ chữ"
+        aria-label={t("edx.tb.size")}
         type="number"
         min={MIN_SIZE}
         max={MAX_SIZE}
@@ -191,7 +195,7 @@ export function EditorToolbar({
         }}
         className="h-8 w-12 rounded-lg border border-ink-200 bg-white px-1 text-center text-sm text-ink-800 focus:outline-none focus:ring-2 focus:ring-primary-100 tabular-nums"
       />
-      <ToolbarButton label="Tăng cỡ chữ" onClick={() => onFontSize(clampSize(fontSize + 1))}>
+      <ToolbarButton label={t("edx.tb.larger")} onClick={() => onFontSize(clampSize(fontSize + 1))}>
         <Plus className="w-4 h-4" />
       </ToolbarButton>
 
@@ -199,13 +203,13 @@ export function EditorToolbar({
           making is "tighter" or "airier", and a thesis template usually names
           exactly these. */}
       <Select
-        ariaLabel="Giãn dòng"
+        ariaLabel={t("edx.tb.lineSpacing")}
         value={String(SPACING.findIndex(o => o.lineHeight === lineHeight && o.paraGap === paraGap))}
         onValueChange={value => {
           const o = SPACING[Number(value)];
           if (o) onSpacing(o.lineHeight, o.paraGap);
         }}
-        options={SPACING.map((option, index) => ({ value: String(index), label: option.label }))}
+        options={SPACING.map((option, index) => ({ value: String(index), label: t(option.labelKey) }))}
         size="sm"
         className="w-32 [&_button]:h-8 [&_button]:border-ink-200 [&_button]:shadow-none"
       />
@@ -218,26 +222,26 @@ export function EditorToolbar({
       <Divider />
 
       {/* Inline marks — only the three the markdown store round-trips. */}
-      <ToolbarButton label="Đậm" active={state?.bold} onClick={() => editor.chain().focus().toggleBold().run()}>
+      <ToolbarButton label={t("edx.tb.bold")} active={state?.bold} onClick={() => editor.chain().focus().toggleBold().run()}>
         <Bold className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton label="Nghiêng" active={state?.italic} onClick={() => editor.chain().focus().toggleItalic().run()}>
+      <ToolbarButton label={t("edx.tb.italic")} active={state?.italic} onClick={() => editor.chain().focus().toggleItalic().run()}>
         <Italic className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton label="Gạch ngang" active={state?.strike} onClick={() => editor.chain().focus().toggleStrike().run()}>
+      <ToolbarButton label={t("edx.tb.strike")} active={state?.strike} onClick={() => editor.chain().focus().toggleStrike().run()}>
         <Strikethrough className="w-4 h-4" />
       </ToolbarButton>
 
       <Divider />
 
       {/* Lists + quote */}
-      <ToolbarButton label="Danh sách" active={state?.bulletList} onClick={() => editor.chain().focus().toggleBulletList().run()}>
+      <ToolbarButton label={t("edx.tb.list")} active={state?.bulletList} onClick={() => editor.chain().focus().toggleBulletList().run()}>
         <List className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton label="Danh sách đánh số" active={state?.orderedList} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
+      <ToolbarButton label={t("edx.tb.block.orderedList")} active={state?.orderedList} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
         <ListOrdered className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton label="Trích dẫn" active={state?.blockquote} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
+      <ToolbarButton label={t("edx.tb.quote")} active={state?.blockquote} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
         <Quote className="w-4 h-4" />
       </ToolbarButton>
 
@@ -246,7 +250,7 @@ export function EditorToolbar({
       {/* Insert a 3×3 GFM table (header row + 2 body rows). Round-trips to
           markdown and renders in the export. */}
       <ToolbarButton
-        label="Chèn bảng"
+        label={t("edx.tb.insertTable")}
         onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
       >
         <TableIcon className="w-4 h-4" />
@@ -255,7 +259,7 @@ export function EditorToolbar({
       {/* Insert a mermaid diagram — a ```mermaid fenced block with a starter
           graph, rendered live below its source. */}
       <ToolbarButton
-        label="Chèn sơ đồ"
+        label={t("edx.tb.insertDiagram")}
         onClick={() =>
           editor.chain().focus().insertContent({
             type: "codeBlock",
@@ -268,23 +272,24 @@ export function EditorToolbar({
       </ToolbarButton>
 
       {/* Word count — pushed to the far right like the mock's "N từ". */}
-      <span className="ml-auto text-xs text-ink-400 tabular-nums" aria-label="Số từ">
-        {state?.words ?? 0} từ
+      <span className="ml-auto text-xs text-ink-400 tabular-nums" aria-label={t("edx.tb.wordCount")}>
+        {tn("edx.tb.words_one", "edx.tb.words_other", state?.words ?? 0)}
       </span>
     </div>
   );
 }
 
 function BlockTypeMenu({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const t = useT();
   const current = BLOCK_TYPES.find(type => type.value === value) ?? BLOCK_TYPES[0];
   const CurrentIcon = current.Icon;
   return (
     <Listbox value={value} onChange={onChange}>
       <div className="relative w-40">
-        <ListboxButton aria-label="Kiểu văn bản"
+        <ListboxButton aria-label={t("edx.tb.textStyle")}
           className="flex h-8 w-full items-center gap-2 rounded-lg border border-ink-200 bg-white px-2.5 text-left text-sm text-ink-800 transition hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-100">
           <CurrentIcon className="h-4 w-4 shrink-0 text-ink-500" aria-hidden />
-          <span className="min-w-0 flex-1 truncate">{current.label}</span>
+          <span className="min-w-0 flex-1 truncate">{t(current.labelKey)}</span>
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-400" aria-hidden />
         </ListboxButton>
         <ListboxOptions anchor="bottom start" transition
@@ -295,7 +300,7 @@ function BlockTypeMenu({ value, onChange }: { value: string; onChange: (value: s
               <ListboxOption key={type.value} value={type.value}
                 className="group flex cursor-default select-none items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-ink-800 transition-colors data-[focus]:bg-primary-50 data-[selected]:font-semibold data-[selected]:text-primary-700">
                 <Icon className="h-4 w-4 shrink-0 text-ink-500 group-data-[selected]:text-primary-600" aria-hidden />
-                <span className="flex-1">{type.label}</span>
+                <span className="flex-1">{t(type.labelKey)}</span>
                 <Check className="h-4 w-4 text-primary-600 opacity-0 group-data-[selected]:opacity-100" aria-hidden />
               </ListboxOption>
             );

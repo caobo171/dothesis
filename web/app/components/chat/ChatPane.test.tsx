@@ -6,15 +6,18 @@ import { SWRConfig } from "swr";
 import { server } from "../../../tests/setup";
 import { streamResponse } from "../../../tests/helpers/sseResponse";
 import { ChatPane, _isAutoWritten } from "./ChatPane";
+import { LocaleProvider } from "../../lib/i18n/LocaleProvider";
 
 
 // Wrap component with a fresh SWR cache to prevent cross-test cache bleed.
 // Each isolated render gets its own Map() so prior test data never leaks in.
 function renderFresh(ui: JSX.Element) {
   return render(
-    <SWRConfig value={{ dedupingInterval: 0, provider: () => new Map() }}>
-      {ui}
-    </SWRConfig>
+    <LocaleProvider initialLocale="en" hasCookie>
+      <SWRConfig value={{ dedupingInterval: 0, provider: () => new Map() }}>
+        {ui}
+      </SWRConfig>
+    </LocaleProvider>
   );
 }
 

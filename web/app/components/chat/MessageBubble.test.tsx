@@ -1,14 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render as rtlRender, screen, fireEvent } from "@testing-library/react";
 import { MessageBubble, humanizeTechnicalCopy } from "./MessageBubble";
 import { LocaleProvider } from "@/app/lib/i18n/LocaleProvider";
 import { StreamingBubble } from "./StreamingBubble";
 
 function renderStreaming(ui: React.ReactElement) {
-  // Only the streaming/thinking indicators read the catalogue; the
-  // other bubbles here are provider-free on purpose and assert the
-  // default locale.
-  return render(<LocaleProvider initialLocale="vi" hasCookie>{ui}</LocaleProvider>);
+  // The streaming indicator assertions are on the Vietnamese copy.
+  return rtlRender(<LocaleProvider initialLocale="vi" hasCookie>{ui}</LocaleProvider>);
 }
 
 
@@ -107,6 +105,14 @@ describe("MessageBubble widget rendering", () => {
 });
 
 import type { ListEditorHint } from "./widgets/types";
+
+// Components read the i18n catalogue, so every render needs the provider.
+const render = (ui: React.ReactElement) =>
+  rtlRender(ui, {
+    wrapper: ({ children }) => (
+      <LocaleProvider initialLocale="en" hasCookie>{children}</LocaleProvider>
+    ),
+  });
 
 const listEditorBubbleHint: ListEditorHint = {
   widget_type: "list_editor",

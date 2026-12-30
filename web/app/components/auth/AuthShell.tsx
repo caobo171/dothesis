@@ -20,6 +20,7 @@
 import * as React from "react";
 
 import { AuthBrandInline } from "../layout/Brand";
+import { LocaleSwitcher } from "../LocaleSwitcher";
 import { AuthExplainer } from "./AuthExplainer";
 
 /** The xl breakpoint, as a query — kept in step with the classes below. */
@@ -62,8 +63,9 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
             against the padding edge. Otherwise it drifts left of the fields —
             by 16px inside the xl column, and by half the viewport below xl,
             where the panel is gone and the form centres in the full width. */}
-        <div className="mx-auto w-full max-w-[400px]">
+        <div className="mx-auto flex w-full max-w-[400px] items-center justify-between gap-3">
           <AuthBrandInline />
+          <LocaleSwitcher />
         </div>
 
         <div className="flex flex-1 flex-col justify-center py-10">

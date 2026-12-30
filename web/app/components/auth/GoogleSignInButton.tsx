@@ -4,7 +4,10 @@ import { useSearchParams } from "next/navigation";
 
 import { apiFetch } from "@/app/lib/api";
 import { useAuth } from "@/app/lib/auth-context";
+import { useLocale } from "@/app/lib/i18n/LocaleProvider";
 import { goToNext } from "@/app/lib/nextPath";
+
+import type { AuthNotice } from "./authError";
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
 
@@ -22,8 +25,9 @@ declare global {
 // domain the widget renders and everything shows again automatically.
 type Status = "off" | "pending" | "on";
 
-export function GoogleSignInButton({ onError }: { onError?: (msg: string) => void }) {
+export function GoogleSignInButton({ onError }: { onError?: (notice: AuthNotice) => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { locale, t } = useLocale();
   // Honour ?next= exactly as the email form does. It used to hard-push "/",
   // which silently dropped the destination — a user who signed in with Google
   // partway through the MCP connector flow landed on the dashboard and the
@@ -54,7 +58,7 @@ export function GoogleSignInButton({ onError }: { onError?: (msg: string) => voi
       const w = Math.min(ref.current.offsetWidth || 320, 400);
       ref.current.innerHTML = "";
       window.google.accounts.id.renderButton(ref.current, {
-        theme: "outline", size: "large", width: w, shape: "rectangular",
+        theme: "outline", size: "large", width: w, shape: "rectangular", locale,
       });
     };
     // If the widget never paints (unauthorized origin / blocked script), hide
@@ -81,7 +85,7 @@ export function GoogleSignInButton({ onError }: { onError?: (msg: string) => voi
             acceptTokenPayload(payload);
             goToNext(params.get("next"));
           } catch (e: any) {
-            onError?.(e?.body?.detail?.error?.message || e?.message || "Google sign-in failed");
+            onError?.({ key: "auth.google.failed", err: e });
           }
         },
       });
@@ -108,7 +112,7 @@ export function GoogleSignInButton({ onError }: { onError?: (msg: string) => voi
       ro?.disconnect();
       if (added) { /* no-op: keep script for other consumers */ }
     };
-  }, [params, onError]);
+  }, [params, onError, locale]);
 
   if (status === "off") return null;
 
@@ -121,7 +125,7 @@ export function GoogleSignInButton({ onError }: { onError?: (msg: string) => voi
       <div ref={ref} className="gis-button w-full min-h-[2.75rem]" />
       <div className="flex items-center gap-3 text-xs text-ink-400">
         <span className="flex-1 h-px bg-ink-100" />
-        <span>or with email</span>
+        <span>{t("auth.google.divider")}</span>
         <span className="flex-1 h-px bg-ink-100" />
       </div>
     </>

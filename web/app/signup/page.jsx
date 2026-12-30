@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 
 import { AuthShell } from "../components/auth/AuthShell";
 import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
+import { noticeText } from "../components/auth/authError";
 import { apiFetch } from "../lib/api";
+import { useLocale } from "../lib/i18n/LocaleProvider";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { PasswordInput } from "../components/ui/password-input";
@@ -15,6 +17,7 @@ const USERNAME_RE = /^[a-zA-Z0-9_]{3,32}$/;
 
 export default function SignupPage() {
   const router = useRouter();
+  const { locale, t } = useLocale();
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -25,21 +28,15 @@ export default function SignupPage() {
     e.preventDefault();
     setError(null);
     if (!USERNAME_RE.test(username)) {
-      setError("Username must be 3–32 characters, letters/numbers/underscore only.");
+      setError({ key: "auth.err.bad_username" });
       return;
     }
     setBusy(true);
     try {
-      await apiFetch("/auth/signup", { method: "POST", body: { username, email, password } });
+      await apiFetch("/auth/signup", { method: "POST", body: { username, email, password, locale } });
       router.push(`/wait-verify?email=${encodeURIComponent(email)}`);
     } catch (err) {
-      const code = err?.body?.detail?.error?.code;
-      const map = {
-        email_taken: "That email is already registered. Try signing in instead.",
-        username_taken: "That username is taken. Pick another.",
-        bad_username: "Username must be 3–32 characters, letters/numbers/underscore only.",
-      };
-      setError(map[code] || err.message || "Signup failed.");
+      setError({ key: "auth.signup.failed", err });
     } finally {
       setBusy(false);
     }
@@ -47,41 +44,41 @@ export default function SignupPage() {
 
   return (
     <AuthShell
-      title="Create your account"
-      subtitle="Sign up to start drafting verified-citation theses."
+      title={t("auth.signup.title")}
+      subtitle={t("auth.signup.subtitle")}
     >
       <GoogleSignInButton onError={setError} />
 
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-1.5">
-          <Label htmlFor="username">Username</Label>
+          <Label htmlFor="username">{t("auth.signup.username")}</Label>
           <Input
             id="username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             required
             autoFocus
-            placeholder="your_handle"
+            placeholder={t("auth.signup.username.placeholder")}
             pattern="[a-zA-Z0-9_]{3,32}"
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" placeholder="Enter your email address" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <Label htmlFor="email">{t("auth.email")}</Label>
+          <Input id="email" type="email" placeholder={t("auth.email.placeholder")} value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="password">Password (8+ chars)</Label>
-          <PasswordInput id="password" placeholder="Create a password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
+          <Label htmlFor="password">{t("auth.signup.password")}</Label>
+          <PasswordInput id="password" placeholder={t("auth.signup.password.placeholder")} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
         </div>
-        {error && <div className="text-sm text-destructive">{error}</div>}
+        {error && <div className="text-sm text-destructive">{noticeText(error, t)}</div>}
         <Button type="submit" className="w-full" disabled={busy}>
-          {busy ? "Creating account…" : "Create account"}
+          {busy ? t("auth.signup.submitting") : t("auth.signup.submit")}
         </Button>
       </form>
 
       <div className="text-sm text-muted-foreground">
-        Already have an account?{" "}
-        <Link href="/login" className="text-primary-600 font-medium hover:underline">Sign in</Link>
+        {t("auth.signup.haveAccount")}{" "}
+        <Link href="/login" className="text-primary-600 font-medium hover:underline">{t("auth.signup.signIn")}</Link>
       </div>
     </AuthShell>
   );

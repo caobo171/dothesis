@@ -20,7 +20,7 @@ import { translateContextValue } from "@/app/lib/i18n/contextSliceI18n";
 import type { MessageKey } from "@/app/lib/i18n/messages/en";
 
 import { SliceModal } from "./SliceModal";
-import { useT } from "@/app/lib/i18n/LocaleProvider";
+import { useT, useTn } from "@/app/lib/i18n/LocaleProvider";
 import { ConceptualModelFigure } from "./ConceptualModelFigure";
 // The canonical chapter count for "N/total chapters written" — CHAPTER_ORDER
 // is the same list the outline rail renders, so this can never drift out of
@@ -62,6 +62,7 @@ export function ModuleBody({
  *  ("3 items") and the detail lives in chat, where they can just ask. */
 function GenericSlice({ data }: { data: Record<string, any> | null }) {
   const t = useT();
+  const tn = useTn();
   const entries = Object.entries(data || {}).filter(
     ([k, v]) => !k.startsWith("_") && k !== "confirmed_at" && !isBlank(v),
   );
@@ -72,7 +73,7 @@ function GenericSlice({ data }: { data: Record<string, any> | null }) {
         <div key={k}>
           <FieldLabel name={humanizeKey(k)} top={i === 0} />
           <div className="mt-1 text-[12.5px] text-ink-700 leading-[1.45]">
-            {renderValue(v)}
+            {renderValue(v, t, tn)}
           </div>
         </div>
       ))}
@@ -128,7 +129,11 @@ function humanizeKey(k: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function renderValue(v: unknown): React.ReactNode {
+function renderValue(
+  v: unknown,
+  t: ReturnType<typeof useT>,
+  tn: ReturnType<typeof useTn>,
+): React.ReactNode {
   if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
     return String(v);
   }
@@ -145,13 +150,15 @@ function renderValue(v: unknown): React.ReactNode {
         </ul>
       );
     }
-    return <span className="text-ink-500 italic">{v.length} items — ask in chat to see them</span>;
+    return <span className="text-ink-500 italic">
+      {tn("chatB.slices.itemsAskChat_one", "chatB.slices.itemsAskChat_other", v.length)}
+    </span>;
   }
   if (v && typeof v === "object") {
     const keys = Object.keys(v as object).filter(k => !k.startsWith("_"));
     return (
       <span className="text-ink-500 italic">
-        {keys.length} fields — ask in chat to see them
+        {t("chatB.slices.fieldsAskChat", { count: keys.length })}
       </span>
     );
   }
@@ -237,7 +244,7 @@ export function M5Body({ data }: { data: Record<string, any> | null }) {
         <>
           <FieldLabel name="final_sections" count={finalSections.length} top />
           <div className="text-[12.5px] text-ink-600 mt-1">
-            {finalSections.length} sections in draft
+            {t("chatB.slices.sectionsInDraft", { count: finalSections.length })}
           </div>
         </>
       )}
@@ -288,8 +295,8 @@ export function M1Body({ data }: { data: Record<string, any> | null }) {
 
       <SliceModal
         open={modalOpen}
-        title="Topic & questions"
-        subtitle="Title, scope, objectives, and research questions"
+        title={t("chatB.slices.topicModalTitle")}
+        subtitle={t("chatB.slices.topicModalSubtitle")}
         onClose={() => setModalOpen(false)}
       >
         <TopicDetail data={data} />
@@ -299,15 +306,16 @@ export function M1Body({ data }: { data: Record<string, any> | null }) {
 }
 
 function TopicDetail({ data }: { data: Record<string, any> }) {
+  const t = useT();
   const title = data.research_title as string | undefined;
   const rqs = (data.research_questions || []) as string[];
   const objectives = (data.objectives || []) as string[];
   // Scalar M1 fields rendered as labeled rows when present.
   const scalars: Array<[string, string]> = [
-    ["Field", data.field],
-    ["Research type", data.research_type],
-    ["Target population", data.target_population],
-    ["Scope", data.scope],
+    [t("chatB.slices.field"), data.field],
+    [t("chatB.slices.researchType"), data.research_type],
+    [t("chatB.slices.targetPopulation"), data.target_population],
+    [t("chatB.slices.scope"), data.scope],
   ].filter(([, v]) => typeof v === "string" && v.trim()) as Array<[string, string]>;
 
   return (
@@ -325,7 +333,7 @@ function TopicDetail({ data }: { data: Record<string, any> }) {
       )}
       {rqs.length > 0 && (
         <div>
-          <FieldLabel name={`research_questions (${rqs.length})`} />
+          <FieldLabel name="research_questions" count={rqs.length} />
           <ol className="list-decimal pl-5 mt-2 text-[13.5px] text-ink-800 leading-relaxed space-y-1.5">
             {rqs.map((q, i) => <li key={i}>{q}</li>)}
           </ol>
@@ -333,7 +341,7 @@ function TopicDetail({ data }: { data: Record<string, any> }) {
       )}
       {objectives.length > 0 && (
         <div>
-          <FieldLabel name={`objectives (${objectives.length})`} />
+          <FieldLabel name={t("chatB.slices.objectives")} count={objectives.length} />
           <ol className="list-decimal pl-5 mt-2 text-[13.5px] text-ink-800 leading-relaxed space-y-1.5">
             {objectives.map((o, i) => <li key={i}>{o}</li>)}
           </ol>
@@ -393,7 +401,7 @@ export function M2Body({ data }: { data: Record<string, any> | null }) {
   // there the whole time; only this chain could not see it.
   const gapText = (g: Gap) =>
     g.one_sentence || g.why_it_is_a_gap || g.why_its_a_gap || g.addressable_as ||
-    g.gap || g.description || g.text || g.title || "(research gap)";
+    g.gap || g.description || g.text || g.title || t("chatB.slices.researchGap");
   // Chip + modal id: the commit shape stores `gap_id` ("1"), older paths used
   // `id`. Fall back to positional G{n} so a malformed gap still gets a label.
   const gapId = (g: Gap, i: number) =>
@@ -485,8 +493,8 @@ export function M2Body({ data }: { data: Record<string, any> | null }) {
           full text + structured details. */}
       <SliceModal
         open={modal !== null}
-        title={modalTitle(modal, gaps, hypotheses, sources)}
-        subtitle={modalSubtitle(modal, gaps, hypotheses, sources)}
+        title={modalTitle(modal, gaps, hypotheses, sources, t)}
+        subtitle={modalSubtitle(modal, gaps, hypotheses, sources, t)}
         onClose={() => setModal(null)}
       >
         {modal?.kind === "gap" && <GapDetail gap={gaps[modal.index]} />}
@@ -506,6 +514,7 @@ export function M2Body({ data }: { data: Record<string, any> | null }) {
 function modalTitle(
   m: { kind: "gap"; index: number } | { kind: "hypothesis"; index: number } | { kind: "sources" } | null,
   gaps: any[], hyps: any[], sources: any[],
+  tr: ReturnType<typeof useT>,
 ): string {
   if (!m) return "";
   if (m.kind === "gap") {
@@ -514,34 +523,36 @@ function modalTitle(
     // The id moves to the subtitle. Falls back to the id when no type.
     const t = (g?.type as string | undefined)?.trim();
     if (t) return t.charAt(0).toUpperCase() + t.slice(1);
-    return g?.id ?? (g?.gap_id ? `G${g.gap_id}` : `Gap ${m.index + 1}`);
+    return g?.id ?? (g?.gap_id ? `G${g.gap_id}` : tr("chatB.slices.gapNumber", { n: m.index + 1 }));
   }
   if (m.kind === "hypothesis") {
     const h = hyps[m.index];
     const id = typeof h === "string" ? `H${m.index + 1}` : (h.id ?? `H${m.index + 1}`);
     return id;
   }
-  return `Literature sources (${sources.length})`;
+  return tr("chatB.slices.sourcesTitle", { count: sources.length });
 }
 
 function modalSubtitle(
   m: { kind: "gap"; index: number } | { kind: "hypothesis"; index: number } | { kind: "sources" } | null,
   _gaps: any[], _hyps: any[], _sources: any[],
+  t: ReturnType<typeof useT>,
 ): string | undefined {
   if (!m) return undefined;
   if (m.kind === "gap") {
     const g = _gaps[m.index];
     const id = g?.id ?? (g?.gap_id ? `G${g.gap_id}` : null);
-    return id ? `Research gap · ${id}` : "Research gap";
+    return id ? t("chatB.slices.gapSubtitleId", { id }) : t("chatB.slices.gapSubtitle");
   }
-  if (m.kind === "hypothesis") return "Hypothesis";
-  return "Click any paper to open its source";
+  if (m.kind === "hypothesis") return t("chatB.slices.hypothesisSubtitle");
+  return t("chatB.slices.sourcesSubtitle");
 }
 
 
 // --- detail renderers for the modal body ---
 
 function GapDetail({ gap }: { gap: any }) {
+  const t = useT();
   const supporting: any[] = gap?.supporting_papers ?? [];
   // Current commit shape carries `type` + `why_it_is_a_gap` + `addressable_as`
   // (`why_its_a_gap` was a typo'd older key; `relevance` even older). Show
@@ -559,25 +570,25 @@ function GapDetail({ gap }: { gap: any }) {
           `relevance` field here (when there's no type). */}
       {!gapType && gap?.relevance && (
         <div className="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-50 text-primary-700 text-[11px] font-semibold">
-          Relevance: {gap.relevance}
+          {t("chatB.slices.relevance", { value: gap.relevance })}
         </div>
       )}
       {headline && <p className="text-[14px] leading-relaxed text-ink-900">{headline}</p>}
       {why && (
         <div className="border-l-2 border-primary-200 pl-3 text-[12.5px] text-ink-600">
-          <FieldLabel name="why it's a gap" top />
+          <FieldLabel name={t("chatB.slices.whyGap")} top />
           <div className="mt-1">{why}</div>
         </div>
       )}
       {addressable && (
         <div className="border-l-2 border-emerald-200 pl-3 text-[12.5px] text-ink-600">
-          <FieldLabel name="how to address it" top />
+          <FieldLabel name={t("chatB.slices.howAddress")} top />
           <div className="mt-1">{addressable}</div>
         </div>
       )}
       {supporting.length > 0 && (
         <div>
-          <FieldLabel name={`supporting papers (${supporting.length})`} top />
+          <FieldLabel name={t("chatB.slices.supportingPapers", { count: supporting.length })} top />
           <ul className="mt-2 space-y-1.5">
             {supporting.map((p: any, i: number) => (
               <li key={i}>
@@ -592,13 +603,14 @@ function GapDetail({ gap }: { gap: any }) {
 }
 
 function HypothesisDetail({ hypothesis, text }: { hypothesis: any; text: string }) {
+  const t = useT();
   const grounded = typeof hypothesis === "object" ? hypothesis?.grounded_in : undefined;
   return (
     <div className="space-y-3">
       <p className="text-[14px] leading-relaxed text-ink-900">{text}</p>
       {grounded && (
         <div className="border-l-2 border-primary-200 pl-3 text-[12.5px] text-ink-600">
-          <FieldLabel name="grounded in" top />
+          <FieldLabel name={t("chatB.slices.groundedIn")} top />
           <div className="mt-1">{grounded}</div>
         </div>
       )}
@@ -623,6 +635,7 @@ function SourceList({ papers }: { papers: any[] }) {
 }
 
 function SourceRow({ paper }: { paper: any }) {
+  const t = useT();
   // Tolerate different agent/engine field names.
   const authors = Array.isArray(paper.authors)
     ? paper.authors.join(", ")
@@ -647,7 +660,7 @@ function SourceRow({ paper }: { paper: any }) {
     const cite = [
       authors,
       year ? `(${year})` : null,
-      page != null ? `p.${page}` : null,
+      page != null ? t("chatB.slices.page", { page }) : null,
     ].filter(Boolean).join(", ");
     // Compact citations from supporting_papers ({author, year, page}) have
     // no DOI/URL of their own. Build a Google Scholar query from
@@ -665,8 +678,8 @@ function SourceRow({ paper }: { paper: any }) {
         rel="noreferrer noopener"
         title={
           url
-            ? "Open source"
-            : "Search Google Scholar for this citation"
+            ? t("chatB.slices.openSource")
+            : t("chatB.slices.searchScholar")
         }
         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md hover:bg-primary-50 transition-colors text-[12.5px] text-ink-700 hover:text-primary-700"
       >
@@ -682,7 +695,7 @@ function SourceRow({ paper }: { paper: any }) {
         PDF
       </span>
       <div className="flex-1 min-w-0">
-        <div className="font-semibold text-ink-900 leading-snug">{title || "(untitled)"}</div>
+        <div className="font-semibold text-ink-900 leading-snug">{title || t("chatB.slices.untitled")}</div>
         <div className="text-[12px] text-ink-500 mt-0.5">
           {authors || "—"}
           {year && <> · {year}</>}
@@ -1197,7 +1210,7 @@ function ConceptualModelDetail({ model }: { model: { nodes?: any[]; edges?: any[
       </div>
       {nodes.length > 0 && (
         <div>
-          <FieldLabel name={`constructs (${nodes.length})`} top />
+          <FieldLabel name={t("chatB.slices.constructs", { count: nodes.length })} top />
           <ul className="mt-2 space-y-2">
             {nodes.map((n: any, i: number) => (
               <li key={i} className="border border-ink-200 rounded-lg px-3 py-2">
@@ -1224,7 +1237,7 @@ function ConceptualModelDetail({ model }: { model: { nodes?: any[]; edges?: any[
       )}
       {edges.length > 0 && (
         <div>
-          <FieldLabel name={`hypothesis paths (${edges.length})`} />
+          <FieldLabel name={t("chatB.slices.hypothesisPaths", { count: edges.length })} />
           <ul className="mt-2 space-y-1.5">
             {edges.map((e: any, i: number) => {
               // Two shapes coexist: design's `{from, to, label}` (where
@@ -1618,7 +1631,7 @@ function InstrumentDetail({
         {groups.map((group) => (
           <div key={group.construct}>
             <div className="text-[11px] uppercase tracking-[0.05em] text-ink-500 font-semibold mb-1.5">
-              {group.construct}
+              {group.construct === "Ungrouped" ? t("chatB.slices.ungrouped") : group.construct}
               <span className="ml-1.5 normal-case tracking-normal text-ink-400 font-medium">
                 {tn("context.summary.instrumentItems_one",
                   "context.summary.instrumentItems_other",
@@ -1648,8 +1661,8 @@ function InstrumentDetail({
                         <span className="ml-1.5 font-mono text-[11px] text-ink-400">{item.id}</span>
                       )}
                       {item.scale && <ItemFlag label={item.scale} />}
-                      {item.reverse_coded && <ItemFlag label="reverse" />}
-                      {item.attention_check && <ItemFlag label="attention" />}
+                      {item.reverse_coded && <ItemFlag label={t("chatB.slices.flagReverse")} />}
+                      {item.attention_check && <ItemFlag label={t("chatB.slices.flagAttention")} />}
                     </span>
                   </li>
                 );

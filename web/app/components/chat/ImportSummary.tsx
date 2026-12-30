@@ -12,17 +12,18 @@
  * Purely presentational: the page owns the import call and the continue action.
  */
 
-const MODULE_LABELS: Record<string, string> = {
-  M1: "Topic",
-  M2: "Literature",
-  M3: "Design",
-  M4: "Analysis",
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+import type { MessageKey } from "@/app/lib/i18n/messages/en";
+
+const MODULE_LABELS: Record<string, MessageKey> = {
+  M1: "chatA.moduleShort.M1",
+  M2: "chatA.moduleShort.M2",
+  M3: "chatA.moduleShort.M3",
+  M4: "chatA.moduleShort.M4",
   // One writing step, not two: the discussion of findings is written INSIDE
   // the closing chapter rather than as a chapter of its own.
-  M5: "Conclusion",
+  M5: "chatA.moduleShort.M5",
 };
-
-const label = (m: string) => MODULE_LABELS[m] ?? m;
 
 export type ImportSummaryProps = {
   imported: string[]; // module ids reconstructed from uploads, e.g. ["M1","M3"]
@@ -51,34 +52,36 @@ export function ImportSummary({
   progress = null,
   reconstructed = [],
 }: ImportSummaryProps) {
+  const t = useT();
+  const label = (m: string) => (MODULE_LABELS[m] ? t(MODULE_LABELS[m]) : m);
   const importedLabels = imported.map(label).join(", ");
 
   return (
     <div
       role="region"
-      aria-label="Import summary"
+      aria-label={t("chatA.import.aria")}
       className="rounded-2xl border border-ink-200 bg-white p-5 flex flex-col gap-3"
     >
       <div className="text-[15px] font-bold text-ink-900">
         {imported.length > 0
-          ? "We picked up where you left off"
-          : "Ready when you are"}
+          ? t("chatA.import.pickedUp")
+          : t("chatA.import.ready")}
       </div>
 
       {imported.length > 0 && (
         <p className="text-[13px] text-ink-700 m-0">
-          <span className="font-semibold">Imported:</span>{" "}
+          <span className="font-semibold">{t("chatA.import.imported")}</span>{" "}
           {imported.map((m) => `${m} (${label(m)})`).join(", ")}
           {" · "}
-          <span className="font-semibold">You&apos;re at:</span> {focus} ({label(focus)})
+          <span className="font-semibold">{t("chatA.import.youreAt")}</span> {focus} ({label(focus)})
           {" · "}
-          <span className="font-semibold">Next:</span> {label(focus)}
+          <span className="font-semibold">{t("chatA.import.next")}</span> {label(focus)}
         </p>
       )}
 
       {imported.length === 0 && (
         <p className="text-[13px] text-ink-700 m-0">
-          Nothing to import yet — we&apos;ll start you at {focus} ({label(focus)}).
+          {t("chatA.import.nothing", { focus, label: label(focus) })}
         </p>
       )}
 
@@ -89,23 +92,22 @@ export function ImportSummary({
       {reconstructed.length > 0 && (
         <p className="text-[12.5px] text-ink-600 m-0 rounded-lg bg-green-50 border border-green-200 px-3 py-2">
           <span className="font-semibold text-green-800">
-            Reconstructed: {reconstructed.map((m) => `${m} (${label(m)})`).join(", ")}
+            {t("chatA.import.reconstructed", { list: reconstructed.map((m) => `${m} (${label(m)})`).join(", ") })}
           </span>
           {" — "}
-          filled in from your own work and saved, which is why you pick up at{" "}
-          {focus} ({label(focus)}). Ask in chat to change any of it.
+          {t("chatA.import.reconstructedNote", { focus, label: label(focus) })}
         </p>
       )}
 
       {ambiguous.length > 0 && (
         <p className="text-[12.5px] text-ink-500 m-0">
-          Couldn&apos;t auto-place: {ambiguous.join(", ")} — tell us in chat where these fit.
+          {t("chatA.import.ambiguous", { files: ambiguous.join(", ") })}
         </p>
       )}
 
       {unreadable.length > 0 && (
         <p className="text-[12.5px] text-ink-500 m-0">
-          Couldn&apos;t read: {unreadable.join(", ")}.
+          {t("chatA.import.unreadable", { files: unreadable.join(", ") })}
         </p>
       )}
 
@@ -128,9 +130,9 @@ export function ImportSummary({
               // Grounding made this a minute-plus of real search, and a spinner
               // with no number is what makes a student reload the page — which
               // pays for the whole reconstruction a second time.
-              ? `Reconstructing… ${progress.done}/${progress.total}`
-              : "Reconstructing…"
-            : `Continue to ${label(focus)} →`}
+              ? t("chatA.import.reconstructingCount", { done: progress.done, total: progress.total })
+              : t("chatA.import.reconstructing")
+            : t("chatA.import.continueTo", { label: label(focus) })}
         </button>
       )}
       {reconstructing && progress && progress.total > 0 && (

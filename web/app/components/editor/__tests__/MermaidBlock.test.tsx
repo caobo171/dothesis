@@ -1,9 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render as rtlRender, screen, waitFor } from "@testing-library/react";
+import { LocaleProvider } from "@/app/lib/i18n/LocaleProvider";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "tiptap-markdown";
 import { MermaidBlock } from "../extensions/MermaidBlock";
+
+const render = (ui: React.ReactElement) => rtlRender(ui, {
+  wrapper: ({ children }) => <LocaleProvider initialLocale="vi" hasCookie>{children}</LocaleProvider>,
+});
 
 
 // mermaid touches real layout APIs jsdom doesn't have, so we mock the module —

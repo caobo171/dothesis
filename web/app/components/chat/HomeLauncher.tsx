@@ -144,7 +144,7 @@ export function HomeLauncher() {
       body: fd,
       signal: abortRef.current?.signal,
     });
-    if (!res.ok) throw new Error(`upload failed (${res.status}) for ${file.name}`);
+    if (!res.ok) throw new Error(t("chatA.launcher.uploadFailed", { status: res.status, name: file.name }));
     const body = await res.json();
     return {
       upload_id: body.upload_id as string,
@@ -159,7 +159,7 @@ export function HomeLauncher() {
     setError(null);
     setResumable(false);
     setSubmitting(true);
-    setStatus("Creating project…");
+    setStatus(t("chatA.launcher.creating"));
     abortRef.current = new AbortController();
     try {
       const prefs = prefsRef.current;
@@ -178,14 +178,14 @@ export function HomeLauncher() {
 
       const attachments: AnalyzeAttachment[] = [];
       for (let i = 0; i < files.length; i++) {
-        setStatus(`Uploading ${i + 1} of ${files.length}…`);
+        setStatus(t("chatA.launcher.uploading", { n: i + 1, total: files.length }));
         attachments.push(await uploadOne(newId, files[i]));
       }
 
       // F12 import branch — guided + real files + non-humanize only. Same rules
       // and rationale as the /new page (Auto Thesis and humanize both skip it).
       if (files.length > 0 && kind !== "humanize" && mode !== "auto_thesis") {
-        setStatus("Reading your work…");
+        setStatus(t("chatA.launcher.reading"));
         const res = (await apiFetch(`/projects/${newId}/mid-journey-import`, {
           method: "POST",
           signal: abortRef.current?.signal,
@@ -225,7 +225,7 @@ export function HomeLauncher() {
         return;
       }
       const code = e?.body?.error?.code;
-      setError(code || e?.message || "Could not start. Please try again.");
+      setError(code || e?.message || t("chatA.launcher.startFailed"));
       setSubmitting(false);
       setStatus(null);
     } finally {
@@ -249,7 +249,7 @@ export function HomeLauncher() {
       <div className="max-w-2xl mx-auto pt-6">
         <div className="text-center mb-7">
           <h1 className="m-0 text-[26px] font-extrabold font-serif tracking-tight text-ink-900">
-            Here&apos;s where you are
+            {t("chatA.launcher.whereYouAre")}
           </h1>
         </div>
         <div className="flex flex-col gap-4">
@@ -401,11 +401,12 @@ export function HomeLauncher() {
 // the project name (often "Untitled thesis") and not a chat message. The overall
 // % rides top-right as a ring; the M1→M5 progression sits at the card's foot.
 function ThesisCard({ project }: { project: Project }) {
+  const t = useT();
   // The list read whitelists research_title into the m1_topic summary; fall back
   // to the project name, then a generic label, so the card is never blank.
   const brief = project.context_store?.m1_topic?.research_title
     || project.name
-    || "Untitled thesis";
+    || t("chatA.launcher.untitled");
   return (
     <Link
       href={`/chat/projects/${project.id}`}

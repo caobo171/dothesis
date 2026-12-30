@@ -1,8 +1,17 @@
 // web/app/components/chat/widgets/CardGridWidget.test.tsx
 import { describe, expect, test, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render as rtlRender, screen, fireEvent } from "@testing-library/react";
+import { LocaleProvider } from "@/app/lib/i18n/LocaleProvider";
 import { CardGridWidget } from "./CardGridWidget";
 import type { CardGridHint } from "./types";
+
+// Components read the i18n catalogue, so every render needs the provider.
+const render = (ui: React.ReactElement) =>
+  rtlRender(ui, {
+    wrapper: ({ children }) => (
+      <LocaleProvider initialLocale="en" hasCookie>{children}</LocaleProvider>
+    ),
+  });
 
 
 const hint: CardGridHint = {

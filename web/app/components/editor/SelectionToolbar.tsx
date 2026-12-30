@@ -15,6 +15,9 @@ import {
   PaperClipIcon,
 } from "@heroicons/react/24/outline";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+import type { MessageKey } from "@/app/lib/i18n/messages/en";
+
 
 type Props = {
   onRewrite: (kind: RewriteKind, prompt: string) => void;
@@ -24,34 +27,37 @@ type Props = {
 
 export type RewriteKind = "paraphrase" | "improve" | "proofread" | "humanize" | "expand" | "shorten";
 
-type Preset = { kind: RewriteKind; label: string; prompt: string; Icon: typeof SparklesIcon };
-const PRESET_GROUPS: Array<{ label: string; items: Preset[] }> = [
-  { label: "Strengthen writing", items: [
-    { kind: "improve", label: "Improve fluency", prompt: "Cải thiện độ trôi chảy và liên kết giữa các câu, giữ nguyên nội dung học thuật.", Icon: ArrowTrendingUpIcon },
-    { kind: "paraphrase", label: "Paraphrase", prompt: "Diễn đạt lại đoạn này tự nhiên và học thuật hơn, giữ nguyên ý nghĩa.", Icon: ArrowPathIcon },
-    { kind: "shorten", label: "Simplify", prompt: "Đơn giản hóa cách diễn đạt để dễ hiểu hơn mà không làm mất nội dung quan trọng.", Icon: ScissorsIcon },
-    { kind: "expand", label: "Strengthen argument", prompt: "Củng cố lập luận bằng cách làm rõ logic, tiền đề và mối liên hệ giữa các ý.", Icon: ArrowsPointingOutIcon },
-    { kind: "expand", label: "Add a counter argument", prompt: "Bổ sung một phản biện hợp lý và giải thích cách lập luận hiện tại trả lời phản biện đó. Không bịa nguồn hoặc dữ liệu.", Icon: ArrowsPointingOutIcon },
+type Preset = { kind: RewriteKind; labelKey: MessageKey; promptKey: MessageKey; Icon: typeof SparklesIcon };
+// The instruction is shown in the box for the student to edit, then sent, so it
+// follows the interface language. Only the translate preset asks for a change of
+// language; the English ones say to keep it, since the thesis is often Vietnamese.
+const PRESET_GROUPS: Array<{ labelKey: MessageKey; items: Preset[] }> = [
+  { labelKey: "edx.sel.group.strengthen", items: [
+    { kind: "improve", labelKey: "edx.sel.preset.fluency", promptKey: "edx.sel.prompt.fluency", Icon: ArrowTrendingUpIcon },
+    { kind: "paraphrase", labelKey: "edx.sel.preset.paraphrase", promptKey: "edx.sel.prompt.paraphrase", Icon: ArrowPathIcon },
+    { kind: "shorten", labelKey: "edx.sel.preset.simplify", promptKey: "edx.sel.prompt.simplify", Icon: ScissorsIcon },
+    { kind: "expand", labelKey: "edx.sel.preset.argument", promptKey: "edx.sel.prompt.argument", Icon: ArrowsPointingOutIcon },
+    { kind: "expand", labelKey: "edx.sel.preset.counter", promptKey: "edx.sel.prompt.counter", Icon: ArrowsPointingOutIcon },
   ] },
-  { label: "Transform", items: [
-    { kind: "improve", label: "Change tense", prompt: "Đổi thì của đoạn văn cho nhất quán. Hãy thay chỉ dẫn này bằng thì mong muốn.", Icon: ArrowPathIcon },
-    { kind: "improve", label: "Convert to bullet list", prompt: "Chuyển nội dung thành danh sách gạch đầu dòng rõ ràng, giữ nguyên mọi dữ kiện và citation.", Icon: ArrowPathIcon },
-    { kind: "improve", label: "Convert to numbered list", prompt: "Chuyển nội dung thành danh sách đánh số theo trình tự logic, giữ nguyên mọi dữ kiện và citation.", Icon: ArrowPathIcon },
-    { kind: "improve", label: "Convert to prose", prompt: "Chuyển nội dung thành các câu văn học thuật liền mạch, không dùng danh sách.", Icon: ArrowPathIcon },
-    { kind: "improve", label: "Convert to table", prompt: "Chuyển nội dung thành bảng Markdown có tiêu đề cột rõ ràng, giữ nguyên mọi dữ kiện và citation.", Icon: ArrowPathIcon },
-    { kind: "improve", label: "Translate", prompt: "Dịch đoạn này sang ngôn ngữ mong muốn. Hãy thay chỉ dẫn này bằng ngôn ngữ đích.", Icon: LanguageIcon },
+  { labelKey: "edx.sel.group.transform", items: [
+    { kind: "improve", labelKey: "edx.sel.preset.tense", promptKey: "edx.sel.prompt.tense", Icon: ArrowPathIcon },
+    { kind: "improve", labelKey: "edx.sel.preset.bullets", promptKey: "edx.sel.prompt.bullets", Icon: ArrowPathIcon },
+    { kind: "improve", labelKey: "edx.sel.preset.numbered", promptKey: "edx.sel.prompt.numbered", Icon: ArrowPathIcon },
+    { kind: "improve", labelKey: "edx.sel.preset.prose", promptKey: "edx.sel.prompt.prose", Icon: ArrowPathIcon },
+    { kind: "improve", labelKey: "edx.sel.preset.table", promptKey: "edx.sel.prompt.table", Icon: ArrowPathIcon },
+    { kind: "improve", labelKey: "edx.translate", promptKey: "edx.sel.prompt.translate", Icon: LanguageIcon },
   ] },
-  { label: "Academic style", items: [
-    { kind: "improve", label: "Increase formality", prompt: "Tăng mức độ trang trọng và khách quan của văn phong học thuật.", Icon: ArrowTrendingUpIcon },
-    { kind: "improve", label: "Technical precision", prompt: "Tăng độ chính xác về thuật ngữ và phạm vi diễn đạt; tránh từ ngữ mơ hồ.", Icon: CheckCircleIcon },
-    { kind: "improve", label: "Increase claim confidence", prompt: "Làm nhận định dứt khoát hơn nhưng chỉ trong phạm vi bằng chứng và citation hiện có.", Icon: CheckCircleIcon },
-    { kind: "improve", label: "Hedge claim confidence", prompt: "Điều chỉnh mức độ chắc chắn của nhận định bằng ngôn ngữ thận trọng, phù hợp với giới hạn bằng chứng.", Icon: CheckCircleIcon },
+  { labelKey: "edx.sel.group.academic", items: [
+    { kind: "improve", labelKey: "edx.sel.preset.formality", promptKey: "edx.sel.prompt.formality", Icon: ArrowTrendingUpIcon },
+    { kind: "improve", labelKey: "edx.sel.preset.precision", promptKey: "edx.sel.prompt.precision", Icon: CheckCircleIcon },
+    { kind: "improve", labelKey: "edx.sel.preset.confidence", promptKey: "edx.sel.prompt.confidence", Icon: CheckCircleIcon },
+    { kind: "improve", labelKey: "edx.sel.preset.hedge", promptKey: "edx.sel.prompt.hedge", Icon: CheckCircleIcon },
   ] },
-  { label: "More", items: [
-    { kind: "proofread", label: "Proofread", prompt: "Sửa ngữ pháp, chính tả, dấu câu và cách dùng từ chưa tự nhiên.", Icon: CheckCircleIcon },
-    { kind: "humanize", label: "Humanize", prompt: "Viết tự nhiên hơn, giảm cách diễn đạt máy móc và lặp cấu trúc.", Icon: UserIcon },
-    { kind: "expand", label: "Expand", prompt: "Mở rộng đoạn này bằng giải thích và liên kết lập luận cần thiết.", Icon: ArrowsPointingOutIcon },
-    { kind: "shorten", label: "Shorten", prompt: "Rút gọn đoạn này, loại bỏ phần lặp và giữ nguyên nội dung chính.", Icon: ScissorsIcon },
+  { labelKey: "edx.sel.group.more", items: [
+    { kind: "proofread", labelKey: "edx.sel.preset.proofread", promptKey: "edx.sel.prompt.proofread", Icon: CheckCircleIcon },
+    { kind: "humanize", labelKey: "edx.sel.preset.humanize", promptKey: "edx.sel.prompt.humanize", Icon: UserIcon },
+    { kind: "expand", labelKey: "edx.sel.preset.expand", promptKey: "edx.sel.prompt.expand", Icon: ArrowsPointingOutIcon },
+    { kind: "shorten", labelKey: "edx.sel.preset.shorten", promptKey: "edx.sel.prompt.shorten", Icon: ScissorsIcon },
   ] },
 ];
 
@@ -66,6 +72,7 @@ const PRESET_GROUPS: Array<{ label: string; items: Preset[] }> = [
 export function SelectionToolbar({
   onRewrite, onTranslate, onCite,
 }: Props) {
+  const t = useT();
   const [aiOpen, setAiOpen] = useState(false);
   const [rewriteKind, setRewriteKind] = useState<RewriteKind>("improve");
   const [prompt, setPrompt] = useState("");
@@ -118,7 +125,7 @@ export function SelectionToolbar({
         className={`${barBtn} ${aiOpen ? "bg-ink-100" : ""}`}
       >
         <SparklesIcon className="w-4 h-4 text-primary-600" />
-        Ask AI
+        {t("edx.sel.askAi")}
         <ChevronDownIcon className="w-3 h-3 opacity-60" />
       </button>
 
@@ -131,7 +138,7 @@ export function SelectionToolbar({
         className={barBtn}
       >
         <LanguageIcon className="w-4 h-4 text-ink-500" />
-        Translate
+        {t("edx.translate")}
       </button>
       <button
         type="button"
@@ -140,7 +147,7 @@ export function SelectionToolbar({
         className={barBtn}
       >
         <PaperClipIcon className="w-4 h-4 text-ink-500" />
-        Cite
+        {t("edx.cite")}
       </button>
 
       {aiOpen && menuAnchor && typeof document !== "undefined" && createPortal(
@@ -156,7 +163,7 @@ export function SelectionToolbar({
               event.stopPropagation();
             }}
           >
-            <label className="block text-xs font-semibold text-ink-600" htmlFor="selection-ai-prompt">Bạn muốn AI chỉnh đoạn này như thế nào?</label>
+            <label className="block text-xs font-semibold text-ink-600" htmlFor="selection-ai-prompt">{t("edx.sel.promptLabel")}</label>
             <textarea
               id="selection-ai-prompt"
               autoFocus
@@ -167,31 +174,31 @@ export function SelectionToolbar({
               onKeyDown={event => {
                 if ((event.metaKey || event.ctrlKey) && event.key === "Enter") submitRewrite();
               }}
-              placeholder="Ví dụ: Viết rõ hơn mối quan hệ giữa hai khái niệm, giữ nguyên citation…"
+              placeholder={t("edx.sel.placeholder")}
               className="mt-2 w-full resize-none rounded-xl border border-ink-200 px-3 py-2.5 text-sm leading-5 text-ink-900 outline-none placeholder:text-ink-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
             />
             <div className="mt-3 space-y-3">
-            {PRESET_GROUPS.map(group => <section key={group.label}>
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-400">{group.label}</p>
+            {PRESET_GROUPS.map(group => <section key={group.labelKey}>
+              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-400">{t(group.labelKey)}</p>
               <div className="grid grid-cols-2 gap-1">
-              {group.items.map(({ kind, label, Icon, prompt: presetPrompt }) => (
+              {group.items.map(({ kind, labelKey, Icon, promptKey }) => (
               <button
-                key={label}
+                key={labelKey}
                 type="button"
                 role="menuitem"
-                onClick={() => { setRewriteKind(kind); setPrompt(presetPrompt); }}
-                className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${rewriteKind === kind && prompt === presetPrompt ? "bg-primary-50 text-primary-700" : "text-ink-700 hover:bg-ink-50"}`}
+                onClick={() => { setRewriteKind(kind); setPrompt(t(promptKey)); }}
+                className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${rewriteKind === kind && prompt === t(promptKey) ? "bg-primary-50 text-primary-700" : "text-ink-700 hover:bg-ink-50"}`}
               >
                 <Icon className="w-4 h-4 text-ink-500 shrink-0" />
-                {label}
+                {t(labelKey)}
               </button>
               ))}
               </div>
             </section>)}
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-ink-100 pt-3">
-              <span className="text-[11px] text-ink-400">⌘ Enter để gửi</span>
-              <button type="button" disabled={!prompt.trim()} onClick={submitRewrite} className="rounded-lg bg-primary-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-40">Tạo đề xuất</button>
+              <span className="text-[11px] text-ink-400">{t("edx.sel.sendHint")}</span>
+              <button type="button" disabled={!prompt.trim()} onClick={submitRewrite} className="rounded-lg bg-primary-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-40">{t("edx.sel.create")}</button>
             </div>
           </div>
         </>,

@@ -59,6 +59,10 @@ def send_html(to: str, subject: str, html: str) -> bool:
         return False
 
 
-def send_template(to: str, template: str, vars: dict, subject: str) -> bool:
+def send_template(to: str, template: str, vars: dict, subject: str,
+                  locale: str = "en") -> bool:
+    # `<name>.<locale>.html` when it exists; `<name>.html` is the English one.
+    if locale != "en" and (_TEMPLATES_DIR / f"{template}.{locale}.html").is_file():
+        template = f"{template}.{locale}"
     html = _render(template, vars)
     return send_html(to, subject, html)

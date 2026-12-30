@@ -4,7 +4,11 @@ import { LocaleProvider } from "@/app/lib/i18n/LocaleProvider";
 import { ReconstructedModules, type ReconstructedModule } from "./ReconstructedModules";
 
 function renderEn(ui: React.ReactElement) {
-  return render(<LocaleProvider initialLocale="en" hasCookie>{ui}</LocaleProvider>);
+  return render(ui, {
+    wrapper: ({ children }) => (
+      <LocaleProvider initialLocale="en" hasCookie>{children}</LocaleProvider>
+    ),
+  });
 }
 
 const item = (over: Partial<ReconstructedModule> = {}): ReconstructedModule => ({
@@ -52,7 +56,7 @@ describe("ReconstructedModules", () => {
   });
 
   test("shows skeleton while reconstructing and nothing when idle+empty", () => {
-    const { rerender, container } = render(<ReconstructedModules items={[]} reconstructing />);
+    const { rerender, container } = renderEn(<ReconstructedModules items={[]} reconstructing />);
     expect(screen.getByText(/reconstructing earlier steps/i)).toBeTruthy();
     rerender(<ReconstructedModules items={[]} />);
     expect(container.textContent).toBe("");

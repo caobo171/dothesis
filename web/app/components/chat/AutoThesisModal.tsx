@@ -98,15 +98,15 @@ export function AutoThesisModal({
       >
         <div className="flex items-start justify-between mb-4">
           <h2 className="text-lg font-semibold text-ink-900">
-            {isDerived ? t("auto.derived.title") : "Auto Thesis"}
+            {isDerived ? t("auto.derived.title") : t("new.mode.auto")}
           </h2>
-          <button type="button" onClick={onClose} aria-label="close">
+          <button type="button" onClick={onClose} aria-label={t("chatA.modal.close")}>
             <X className="w-5 h-5 text-ink-500" />
           </button>
         </div>
 
         <label className="block text-sm font-medium text-ink-700 mb-1">
-          {isDerived ? t("auto.derived.topic") : "Research topic"}
+          {isDerived ? t("auto.derived.topic") : t("chatA.modal.researchTopic")}
         </label>
 
         {/* Reading the files is one LLM call, seconds not instant. Unlabelled,
@@ -138,11 +138,11 @@ export function AutoThesisModal({
         {!isDerived && est && (
           <div className="bg-ink-50 rounded-md p-3 text-sm mb-4">
             <div className="flex justify-between mb-1">
-              <span className="text-ink-600">Estimated tokens:</span>
+              <span className="text-ink-600">{t("chatA.modal.estimatedTokens")}</span>
               <span className="font-medium">{(est.estimated_tokens as number).toLocaleString()}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-ink-600">Your balance:</span>
+              <span className="text-ink-600">{t("chatA.modal.balance")}</span>
               <span className={`font-medium ${est.sufficient_credit ? "" : "text-red-600"}`}>
                 {(est.credit_balance as number).toLocaleString()}
               </span>
@@ -179,7 +179,7 @@ export function AutoThesisModal({
             onClick={onClose}
             className="px-3 py-1.5 text-sm text-ink-700 hover:bg-ink-100 rounded-md"
           >
-            Cancel
+            {t("new.cancel")}
           </button>
           <button
             type="button"
@@ -194,7 +194,7 @@ export function AutoThesisModal({
             disabled={!topic.trim() || starting || reading || (est && !est.sufficient_credit)}
             className="px-3 py-1.5 text-sm bg-primary-600 text-white rounded-full hover:bg-primary-700 disabled:opacity-50"
           >
-            {starting ? t("new.auto.analyzing") : isDerived ? t("auto.derived.start") : "Auto Thesis"}
+            {starting ? t("new.auto.analyzing") : isDerived ? t("auto.derived.start") : t("new.mode.auto")}
           </button>
         </div>
       </div>

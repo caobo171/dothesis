@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+
 /**
  * Click feedback for the "mint a scoped token, then hand the URL to the
  * browser" download path.
@@ -21,6 +23,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export type DownloadPhase = "idle" | "preparing" | "started";
 
 export function useArtifactDownload(resetMs = 2500) {
+  const t = useT();
   const [phase, setPhase] = useState<DownloadPhase>("idle");
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
@@ -49,7 +52,7 @@ export function useArtifactDownload(resetMs = 2500) {
       timer.current = window.setTimeout(() => set("idle"), resetMs);
     } catch (e) {
       set("idle");
-      setError((e as Error)?.message || "Download failed.");
+      setError((e as Error)?.message || "");
     }
   }, [resetMs]);
 
@@ -57,7 +60,8 @@ export function useArtifactDownload(resetMs = 2500) {
     phase,
     busy: phase === "preparing",
     started: phase === "started",
-    error,
+    // "" = failed with no message of its own; translated here so it follows the locale.
+    error: error === "" ? t("chatA.download.failed") : error,
     start,
   };
 }

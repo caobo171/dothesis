@@ -11,6 +11,7 @@ import { summarizeFlowChart } from "./synthesize";
 import type {
   FlowChartEdge, FlowChartHint, FlowChartNode, WidgetSelectHandler,
 } from "./types";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
 
 
 // Local editable shapes — same as the on-the-wire types but lets us track
@@ -34,13 +35,19 @@ const SPACING_X = 220;
 
 // Bare RF node shell — position assigned by the sync layer, data label
 // recomputed every sync so renames/item-count changes flow through.
-function rfNodeFor(n: EditableNode, position: { x: number; y: number }): RFNode {
+function rfNodeFor(
+  n: EditableNode,
+  position: { x: number; y: number },
+  t: ReturnType<typeof useT>,
+): RFNode {
   return {
     id: n.id,
     position,
-    data: { label: `${n.label || "(unnamed)"}${
-      n.questions.length ? ` · ${n.questions.length} items` : ""
-    }` },
+    data: { label: n.questions.length
+      ? t("chatB.flow.nodeLabel", {
+        name: n.label || t("chatB.flow.unnamed"), count: n.questions.length,
+      })
+      : n.label || t("chatB.flow.unnamed") },
     style: {
       background: "#f5f3ff",
       border: "1px solid #c4b5fd",
@@ -78,6 +85,7 @@ export function FlowChartWidget({
   onSelect: WidgetSelectHandler;
   disabled?: boolean;
 }) {
+  const t = useT();
   const [nodes, setNodes] = useState<EditableNode[]>(
     () => cloneNodes(hint.initial_nodes));
   const [edges, setEdges] = useState<EditableEdge[]>(
@@ -93,6 +101,7 @@ export function FlowChartWidget({
     hint.initial_nodes.map((n, i) => rfNodeFor(
       { ...n, questions: [...(n.questions ?? [])] },
       { x: i * SPACING_X, y: 0 },
+      t,
     )),
   );
   const [rfEdges, setRfEdges, onEdgesChange] = useEdgesState<RFEdge>(
@@ -111,10 +120,10 @@ export function FlowChartWidget({
         const position = existing
           ? existing.position
           : { x: maxX + SPACING_X, y: i * 20 };
-        return rfNodeFor(n, position);
+        return rfNodeFor(n, position, t);
       });
     });
-  }, [nodes, setRfNodes]);
+  }, [nodes, setRfNodes, t]);
 
   // Edges don't carry layout — recompute fully from data on every change.
   useEffect(() => {
@@ -230,14 +239,14 @@ export function FlowChartWidget({
 
       {/* Constructs — editable label + per-construct Likert items. */}
       <div className="mt-3 space-y-2">
-        <div className="text-xs font-semibold text-gray-700">Constructs</div>
+        <div className="text-xs font-semibold text-gray-700">{t("chatB.flow.constructs")}</div>
         {nodes.map(n => (
           <div key={n.id}
                className="rounded-md border border-gray-200 bg-gray-50 p-2">
             <div className="flex items-center gap-2">
               {disabled ? (
                 <span className="text-sm text-gray-900 flex-1 font-medium">
-                  {n.label || "(unnamed)"}
+                  {n.label || t("chatB.flow.unnamed")}
                 </span>
               ) : (
                 <input
@@ -245,7 +254,7 @@ export function FlowChartWidget({
                   className="text-sm text-gray-900 flex-1 bg-transparent outline-none border-b border-transparent focus:border-primary-500 font-medium"
                   value={n.label}
                   onChange={e => editNodeLabel(n.id, e.target.value)}
-                  placeholder="Construct name…"
+                  placeholder={t("chatB.flow.namePlaceholder")}
                   data-testid={`flow-node-${n.id}-label`}
                 />
               )}
@@ -296,7 +305,7 @@ export function FlowChartWidget({
                   onClick={() => addQuestion(n.id)}
                   data-testid={`flow-node-${n.id}-add-question`}
                 >
-                  + Item
+                  {t("chatB.flow.addItem")}
                 </button>
               )}
             </div>
@@ -309,14 +318,14 @@ export function FlowChartWidget({
             onClick={addNode}
             data-testid="flow-chart-add-node"
           >
-            + Add construct
+            {t("chatB.flow.addConstruct")}
           </button>
         )}
       </div>
 
       {/* Hypothesis paths — source/target dropdowns + hypothesis text + effect. */}
       <div className="mt-3 space-y-2">
-        <div className="text-xs font-semibold text-gray-700">Hypothesis paths</div>
+        <div className="text-xs font-semibold text-gray-700">{t("chatB.flow.paths")}</div>
         {edges.map(e => (
           <div key={e.id}
                className="rounded-md border border-gray-200 bg-gray-50 p-2 space-y-1">
@@ -340,7 +349,7 @@ export function FlowChartWidget({
                         ("TL")` should resolve uniquely to the label input,
                         not also match the select's selected option text. */}
                     {nodes.map((n, i) => (
-                      <option key={n.id} value={n.id}>{`${i + 1}. ${n.label || "(unnamed)"}`}</option>
+                      <option key={n.id} value={n.id}>{`${i + 1}. ${n.label || t("chatB.flow.unnamed")}`}</option>
                     ))}
                   </select>
                   <span className="text-gray-500">→</span>
@@ -351,7 +360,7 @@ export function FlowChartWidget({
                     data-testid={`flow-edge-${e.id}-target`}
                   >
                     {nodes.map((n, i) => (
-                      <option key={n.id} value={n.id}>{`${i + 1}. ${n.label || "(unnamed)"}`}</option>
+                      <option key={n.id} value={n.id}>{`${i + 1}. ${n.label || t("chatB.flow.unnamed")}`}</option>
                     ))}
                   </select>
                   <select
@@ -363,8 +372,8 @@ export function FlowChartWidget({
                     )}
                     data-testid={`flow-edge-${e.id}-effect`}
                   >
-                    <option value="positive">positive</option>
-                    <option value="negative">negative</option>
+                    <option value="positive">{t("chatB.flow.positive")}</option>
+                    <option value="negative">{t("chatB.flow.negative")}</option>
                   </select>
                   <button
                     type="button"
@@ -385,7 +394,7 @@ export function FlowChartWidget({
                 className="w-full text-xs text-gray-700 bg-transparent outline-none border-b border-gray-200 focus:border-primary-500"
                 value={e.hypothesis}
                 onChange={ev => editEdgeField(e.id, "hypothesis", ev.target.value)}
-                placeholder="Hypothesis statement (e.g. H1: A positively affects B)"
+                placeholder={t("chatB.flow.hypothesisPlaceholder")}
                 data-testid={`flow-edge-${e.id}-hypothesis`}
               />
             )}
@@ -398,7 +407,7 @@ export function FlowChartWidget({
             onClick={addEdge}
             data-testid="flow-chart-add-edge"
           >
-            + Add path
+            {t("chatB.flow.addPath")}
           </button>
         )}
       </div>
@@ -411,7 +420,7 @@ export function FlowChartWidget({
             onClick={reset}
             data-testid="flow-chart-reset"
           >
-            {hint.reset_label ?? "Reset to suggested"}
+            {hint.reset_label ?? t("chatB.widget.reset")}
           </button>
           <button
             type="button"
@@ -419,7 +428,7 @@ export function FlowChartWidget({
             onClick={confirm}
             data-testid="flow-chart-confirm"
           >
-            {hint.confirm_label ?? "Confirm"}
+            {hint.confirm_label ?? t("chatB.widget.confirm")}
           </button>
         </div>
       )}

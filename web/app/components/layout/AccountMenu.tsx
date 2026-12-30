@@ -12,7 +12,7 @@ import Link from "next/link";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { apiFetch } from "@/app/lib/api";
-import { useT } from "@/app/lib/i18n/LocaleProvider";
+import { useLocale } from "@/app/lib/i18n/LocaleProvider";
 import { tokenStore } from "@/app/lib/tokenStore";
 import { useMe } from "@/app/lib/use-me";
 
@@ -55,7 +55,8 @@ function Item({ icon: Icon, href, onClick, children }: { icon: Icon; href?: stri
  * hairline, then icon + label items.
  */
 export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
-  const t = useT();
+  const { t, locale } = useLocale();
+  const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
   const me = useMe();
   const userName = me.data?.username || me.data?.email?.split("@")[0] || "—";
   const userEmail = me.data?.email;
@@ -95,7 +96,7 @@ export function AccountMenu({ collapsed = false }: { collapsed?: boolean }) {
               href="/credit"
               className="flex h-8 shrink-0 items-center rounded-lg bg-ink-100 px-3 text-sm text-ink-800 hover:bg-ink-200 data-[focus]:bg-ink-200"
             >
-              {me.data ? t("tools.credits", { count: me.data.credit.toLocaleString() }) : "…"}
+              {me.data ? t("tools.credits", { count: me.data.credit.toLocaleString(numberLocale) }) : "…"}
             </Link>
           </MenuItem>
         </div>

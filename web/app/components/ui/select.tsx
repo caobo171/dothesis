@@ -8,6 +8,7 @@ import {
 } from "@headlessui/react";
 import { Check, ChevronDown } from "lucide-react";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
 import { cn } from "@/app/lib/utils";
 
 export type SelectOption = {
@@ -34,11 +35,12 @@ export function Select({
   value,
   onValueChange,
   options,
-  placeholder = "Select…",
+  placeholder,
   disabled,
   className,
   size = "default",
 }: SelectProps) {
+  const t = useT();
   const selected = options.find((o) => o.value === value);
 
   return (
@@ -55,7 +57,7 @@ export function Select({
           )}
         >
           <span className={cn("min-w-0 truncate", !selected && "text-muted-foreground")}>
-            {selected?.label ?? placeholder}
+            {selected?.label ?? placeholder ?? t("app.common.select")}
           </span>
           <ChevronDown className="size-4 shrink-0 text-ink-400" aria-hidden />
         </ListboxButton>

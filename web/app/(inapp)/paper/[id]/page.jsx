@@ -9,6 +9,7 @@ import { DraftEditor } from "../../../components/draft-editor";
 import { Citations } from "../../../components/citations";
 import { ExportTab } from "../../../components/export-tab";
 import { swrFetcher } from "../../../lib/api";
+import { useT } from "../../../lib/i18n/LocaleProvider";
 
 const CITATION_STYLE_FALLBACK = "APA";
 
@@ -16,6 +17,7 @@ function PaperPageInner() {
   const { id } = useParams();
   const sp = useSearchParams();
   const router = useRouter();
+  const t = useT();
   const tab = sp.get("tab") || "run";
 
   const { data, error, isLoading, mutate } = useSWR(`/papers/${id}`, swrFetcher, {
@@ -24,7 +26,7 @@ function PaperPageInner() {
 
   const paper = data?.paper || {
     id,
-    title: "Loading…",
+    title: t("app.paper.loading"),
     level: "",
     discipline: "",
     status: "running",
@@ -47,10 +49,10 @@ function PaperPageInner() {
   return (
     <PaperShell paper={paper} jobId={jobId} latestJob={data?.latest_job} tab={tab} setTab={setTab} onJobChanged={() => mutate()}>
       {isLoading ? (
-        <div style={{ padding: 32 }}>Loading…</div>
+        <div style={{ padding: 32 }}>{t("app.paper.loading")}</div>
       ) : error ? (
         <div style={{ padding: 32, color: "var(--danger-fg)" }}>
-          Error: {error.message}
+          {t("app.paper.error", { message: error.message })}
         </div>
       ) : (
         body

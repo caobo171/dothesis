@@ -1,6 +1,11 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
+import { LocaleProvider } from "@/app/lib/i18n/LocaleProvider";
 import { ClaimConfidencePanel } from "../ClaimConfidencePanel";
+
+const render = (ui: React.ReactElement) => rtlRender(ui, {
+  wrapper: ({ children }) => <LocaleProvider initialLocale="vi" hasCookie>{children}</LocaleProvider>,
+});
 
 const suggestion = (status: "pending" | "accepted" | "rejected" = "pending") => ({
   id: "s1", chapter: "intro", anchor: { from_offset: 0, to_offset: 12, old_text: "Một claim cần nguồn." },

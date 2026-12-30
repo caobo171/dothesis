@@ -1,7 +1,12 @@
 import { describe, expect, test, beforeEach, afterEach, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render as rtlRender, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 
+import { LocaleProvider } from "../../lib/i18n/LocaleProvider";
 import { ProductMock } from "./ProductMock";
+
+const render = (ui: ReactElement) =>
+  rtlRender(<LocaleProvider initialLocale="en" hasCookie>{ui}</LocaleProvider>);
 
 /**
  * jsdom's matchMedia never evaluates the query — it answers `false` to

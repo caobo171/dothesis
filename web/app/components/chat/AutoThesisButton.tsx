@@ -1,4 +1,9 @@
+"use client";
+
 import { Sparkles, Loader, CheckCircle2, AlertCircle, Play } from "lucide-react";
+
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+import type { MessageKey } from "@/app/lib/i18n/messages/en";
 
 
 export type RunStatus =
@@ -25,21 +30,17 @@ export const LIVE_RUN_STATUSES: ReadonlySet<string> = new Set([
 // Tooltip shown on every state so the user knows what the button does before
 // clicking — it kicks off the fully-automatic ("auto-approve") run that writes
 // the whole thesis end-to-end without step-by-step approval.
-const _TOOLTIP_IDLE =
-  "Tự động viết toàn bộ luận văn hoàn chỉnh (6 chương từ M1–M4), tổng hợp " +
-  "trích dẫn và xuất file Word + PDF — chạy tự động, bạn không phải duyệt từng bước.";
-
-const _CONFIG: Record<string, { label: string; icon: typeof Sparkles; className: string; tooltip: string }> = {
-  none:     { label: "Auto Thesis",       icon: Sparkles,    className: "bg-primary-600 hover:bg-primary-700 text-white", tooltip: _TOOLTIP_IDLE },
+const _CONFIG: Record<string, { label: MessageKey; icon: typeof Sparkles; className: string; tooltip: MessageKey }> = {
+  none:     { label: "new.mode.auto",            icon: Sparkles,    className: "bg-primary-600 hover:bg-primary-700 text-white", tooltip: "chatA.autoButton.tip.idle" },
   // "ready" = all upstream modules done, no run yet. A soft ring + gentle
   // pulse turns the button into the obvious next action so the user reaches
   // for it instead of asking the chat to "write the whole thesis" (which
   // routes through the fragile conversational M5 path).
-  ready:    { label: "Auto Thesis",       icon: Sparkles,    className: "bg-primary-600 hover:bg-primary-700 text-white ring-2 ring-primary-300 ring-offset-1 animate-pulse-soft", tooltip: "Tất cả module đã xong — " + _TOOLTIP_IDLE },
-  running:  { label: "Đang viết…",         icon: Loader,      className: "bg-amber-500 hover:bg-amber-600 text-white", tooltip: "Đang tự động viết luận văn — quá trình này mất vài phút." },
-  paused:   { label: "Resume",             icon: Play,        className: "bg-amber-500 hover:bg-amber-600 text-white", tooltip: "Lần chạy đang tạm dừng — bấm để tiếp tục." },
-  done:     { label: "Done · Download",    icon: CheckCircle2,className: "bg-green-600 hover:bg-green-700 text-white", tooltip: "Luận văn đã sẵn sàng — tải file Word/PDF." },
-  failed:   { label: "Failed · Retry",     icon: AlertCircle, className: "bg-red-600 hover:bg-red-700 text-white", tooltip: "Lần chạy trước thất bại — bấm để thử lại." },
+  ready:    { label: "new.mode.auto",            icon: Sparkles,    className: "bg-primary-600 hover:bg-primary-700 text-white ring-2 ring-primary-300 ring-offset-1 animate-pulse-soft", tooltip: "chatA.autoButton.tip.ready" },
+  running:  { label: "chatA.autoButton.running", icon: Loader,      className: "bg-amber-500 hover:bg-amber-600 text-white", tooltip: "chatA.autoButton.tip.running" },
+  paused:   { label: "chatA.autoButton.paused",  icon: Play,        className: "bg-amber-500 hover:bg-amber-600 text-white", tooltip: "chatA.autoButton.tip.paused" },
+  done:     { label: "chatA.autoButton.done",    icon: CheckCircle2,className: "bg-green-600 hover:bg-green-700 text-white", tooltip: "chatA.autoButton.tip.done" },
+  failed:   { label: "chatA.autoButton.failed",  icon: AlertCircle, className: "bg-red-600 hover:bg-red-700 text-white", tooltip: "chatA.autoButton.tip.failed" },
 };
 
 
@@ -65,17 +66,18 @@ export function AutoThesisButton({
    *  "ready to draft" highlight. */
   ready?: boolean;
 }) {
+  const t = useT();
   const cfg = pick(runStatus, ready);
   const Icon = cfg.icon;
   return (
     <button
       type="button"
       onClick={onClick}
-      title={cfg.tooltip}
+      title={t(cfg.tooltip)}
       className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-semibold transition-colors ${cfg.className}`}
     >
       <Icon className={`w-4 h-4 ${runStatus === "running" ? "animate-spin" : ""}`} />
-      {cfg.label}
+      {t(cfg.label)}
     </button>
   );
 }

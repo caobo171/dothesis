@@ -5,13 +5,26 @@ import Link from "next/link";
 import { Icon } from "./icons";
 import { apiFetch, ApiError } from "../lib/api";
 import { ConfirmDialog } from "./common/ConfirmDialog";
+import { useT } from "../lib/i18n/LocaleProvider";
+
+const PHASE_KEYS = {
+  research: "app.phase.research",
+  structure: "app.phase.structure",
+  compose: "app.phase.compose",
+  qa: "app.phase.qa",
+  compile: "app.phase.compile",
+  export: "app.phase.export",
+};
+
+const phaseName = (t, phase) => (PHASE_KEYS[phase] ? t(PHASE_KEYS[phase]) : phase);
 
 export const PaperShell = ({ paper, jobId, latestJob, tab, setTab, onJobChanged, children }) => {
+  const t = useT();
   const tabs = [
-    { id: "run", label: "Generation" },
-    { id: "editor", label: "Draft" },
-    { id: "citations", label: "Citations" },
-    { id: "export", label: "Export" },
+    { id: "run", label: t("app.paper.tabRun") },
+    { id: "editor", label: t("app.paper.tabDraft") },
+    { id: "citations", label: t("app.paper.tabCitations") },
+    { id: "export", label: t("app.paper.tabExport") },
   ];
 
   const [stopping, setStopping] = useState(false);
@@ -29,7 +42,7 @@ export const PaperShell = ({ paper, jobId, latestJob, tab, setTab, onJobChanged,
       onJobChanged?.();
       setStopConfirmOpen(false);
     } catch (e) {
-      setStopError(e instanceof ApiError ? e.message : "Could not stop job");
+      setStopError(e instanceof ApiError ? e.message : t("app.paper.stopFailed"));
     } finally {
       setStopping(false);
     }
@@ -50,11 +63,11 @@ export const PaperShell = ({ paper, jobId, latestJob, tab, setTab, onJobChanged,
     } catch (e) {
       const code = e?.body?.error?.code;
       if (code === "no_checkpoint") {
-        setResumeError("No checkpoint was saved before this job stopped — nothing to resume from.");
+        setResumeError(t("app.paper.noCheckpointError"));
       } else if (code === "already_running") {
-        setResumeError("You already have a job running. Wait for it to finish first.");
+        setResumeError(t("app.paper.alreadyRunning"));
       } else {
-        setResumeError(e instanceof ApiError ? e.message : "Could not resume");
+        setResumeError(e instanceof ApiError ? e.message : t("app.paper.resumeFailed"));
       }
     } finally {
       setResuming(false);
@@ -67,10 +80,10 @@ export const PaperShell = ({ paper, jobId, latestJob, tab, setTab, onJobChanged,
 
   const statusLabel =
     {
-      running: "Generating",
-      done: "Complete",
-      failed: "Failed",
-      draft: "Draft",
+      running: t("app.paper.statusGenerating"),
+      done: t("app.paper.statusComplete"),
+      failed: t("app.paper.statusFailed"),
+      draft: t("app.paper.statusDraft"),
     }[paper.status] || paper.status || "";
 
   const statusColor =
@@ -133,7 +146,7 @@ export const PaperShell = ({ paper, jobId, latestJob, tab, setTab, onJobChanged,
                 className="btn btn-ghost btn-sm"
                 style={{ color: "var(--stop-fg)", fontWeight: 700 }}
               >
-                <Icon name="stop" size={12} /> {stopping ? "Stopping…" : "Stop"}
+                <Icon name="stop" size={12} /> {stopping ? t("app.paper.stopping") : t("app.paper.stop")}
               </button>
             </>
           )}
@@ -144,7 +157,11 @@ export const PaperShell = ({ paper, jobId, latestJob, tab, setTab, onJobChanged,
               disabled={resuming}
               className="btn btn-secondary btn-sm"
             >
-              <Icon name="play" size={12} /> {resuming ? "Resuming…" : `Resume${latestJob?.completed_phase ? ` from ${latestJob.completed_phase}` : ""}`}
+              <Icon name="play" size={12} /> {resuming
+                ? t("app.paper.resuming")
+                : latestJob?.completed_phase
+                  ? t("app.paper.resumeFrom", { phase: phaseName(t, latestJob.completed_phase) })
+                  : t("app.paper.resume")}
             </button>
           )}
           <span
@@ -225,14 +242,16 @@ export const PaperShell = ({ paper, jobId, latestJob, tab, setTab, onJobChanged,
 
       <ConfirmDialog
         open={stopConfirmOpen}
-        title="Stop this draft run?"
+        title={t("app.paper.stopTitle")}
         description={
-          latestJob?.has_checkpoint
-            ? `A checkpoint was saved after the "${latestJob.completed_phase || "previous"}" phase. You'll be able to resume from there.`
-            : "No checkpoint has been saved yet, so the work in progress will be lost."
+          !latestJob?.has_checkpoint
+            ? t("app.paper.stopDescNone")
+            : latestJob.completed_phase
+              ? t("app.paper.stopDescPhase", { phase: phaseName(t, latestJob.completed_phase) })
+              : t("app.paper.stopDescPrevious")
         }
-        confirmLabel="Stop run"
-        cancelLabel="Keep generating"
+        confirmLabel={t("app.paper.stopConfirm")}
+        cancelLabel={t("app.paper.keepGoing")}
         destructive
         busy={stopping}
         onConfirm={performStop}
@@ -244,6 +263,7 @@ export const PaperShell = ({ paper, jobId, latestJob, tab, setTab, onJobChanged,
 
 function CheckpointBadge({ latestJob }) {
   const hasCheckpoint = latestJob?.has_checkpoint === true;
+  const t = useT();
   const phase = latestJob?.completed_phase;
   const baseStyle = {
     display: "inline-flex",
@@ -258,20 +278,20 @@ function CheckpointBadge({ latestJob }) {
   if (hasCheckpoint) {
     return (
       <span
-        title={phase ? `Last checkpoint at the "${phase}" phase. Resuming will pick up from there.` : "A checkpoint has been saved. You can resume if this job stops."}
+        title={phase ? t("app.paper.checkpointTitlePhase", { phase: phaseName(t, phase) }) : t("app.paper.checkpointTitle")}
         style={{ ...baseStyle, background: "var(--ok-bg)", color: "var(--ok-fg)" }}
       >
         <Icon name="check" size={10} stroke={3} />
-        Checkpoint{phase ? `: ${phase}` : ""}
+        {phase ? t("app.paper.checkpointAt", { phase: phaseName(t, phase) }) : t("app.paper.checkpoint")}
       </span>
     );
   }
   return (
     <span
-      title="No checkpoint has been saved yet. Stopping now will lose progress."
+      title={t("app.paper.noCheckpointTitle")}
       style={{ ...baseStyle, background: "var(--ink-100)", color: "var(--ink-500)" }}
     >
-      No checkpoint yet
+      {t("app.paper.noCheckpoint")}
     </span>
   );
 }

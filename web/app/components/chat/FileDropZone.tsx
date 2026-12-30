@@ -2,6 +2,8 @@
 
 import { ReactNode, useState } from "react";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+
 
 export function FileDropZone({
   onFileDrop,
@@ -10,6 +12,7 @@ export function FileDropZone({
   onFileDrop: (files: File[]) => void;
   children: ReactNode;
 }) {
+  const t = useT();
   const [dragging, setDragging] = useState(false);
 
   return (
@@ -30,7 +33,7 @@ export function FileDropZone({
       {children}
       {dragging && (
         <div className="absolute inset-0 bg-primary-50/80 pointer-events-none flex items-center justify-center text-sm text-primary-700 font-medium z-10">
-          Drop PDFs here
+          {t("chatA.drop.hint")}
         </div>
       )}
     </div>

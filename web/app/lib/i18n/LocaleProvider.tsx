@@ -79,13 +79,56 @@ export function LocaleProvider({
   // Keep <html lang> honest — screen readers and browser translation both key
   // off it, and it is wrong the moment the locale changes without this.
   useEffect(() => {
-    if (typeof document !== "undefined") document.documentElement.lang = locale;
+    // A pinned page below has already set its own language; child effects run
+    // first, so without this check the reader's cookie would overwrite it.
+    if (document.documentElement.dataset.pinnedLocale) return;
+    document.documentElement.lang = locale;
   }, [locale]);
 
   const value = useMemo<LocaleContextValue>(
     () => ({
       locale,
       setLocale,
+      t: (key: MessageKey, params?: TParams) => translate(locale, key, params),
+      tn: (one: MessageKey, other: MessageKey, count: number, params?: TParams) =>
+        translatePlural(locale, one, other, count, params),
+    }),
+    [locale, setLocale],
+  );
+
+  return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
+}
+
+/**
+ * Fixes the language for a page whose URL already names it (/vi, /blog/en).
+ *
+ * The reader's cookie still belongs to the product, so it is neither read nor
+ * written here, and `setLocale` stays the product's.
+ */
+export function PinnedLocale({ locale, lang = locale, children }: {
+  locale: Locale;
+  /** `<html lang>`, when the page's own text is in a language the product lacks. */
+  lang?: string;
+  children: ReactNode;
+}) {
+  const outer = useContext(LocaleContext);
+  const outerLocale = outer?.locale;
+  const setLocale = outer?.setLocale;
+
+  useEffect(() => {
+    const html = document.documentElement;
+    html.dataset.pinnedLocale = lang;
+    html.lang = lang;
+    return () => {
+      delete html.dataset.pinnedLocale;
+      if (outerLocale) html.lang = outerLocale;
+    };
+  }, [lang, outerLocale]);
+
+  const value = useMemo<LocaleContextValue>(
+    () => ({
+      locale,
+      setLocale: setLocale ?? (() => {}),
       t: (key: MessageKey, params?: TParams) => translate(locale, key, params),
       tn: (one: MessageKey, other: MessageKey, count: number, params?: TParams) =>
         translatePlural(locale, one, other, count, params),

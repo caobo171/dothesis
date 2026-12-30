@@ -1,13 +1,16 @@
 "use client";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+
 
 // Loading placeholder for the thesis editor. Mirrors the real three-column
 // shell (outline rail · toolbar + document · sources rail) so the transition to
 // loaded content doesn't jump — replaces the bare centered "Loading…" that read
 // as a broken/blank page while the chapters fetch was in flight.
 export function EditorSkeleton() {
+  const t = useT();
   return (
-    <div className="flex flex-col h-full animate-pulse" aria-busy="true" aria-label="Đang tải trình soạn thảo">
+    <div className="flex flex-col h-full animate-pulse" aria-busy="true" aria-label={t("edx.skeleton")}>
       {/* Export bar */}
       <div className="h-12 border-b border-ink-100 flex items-center justify-between px-5">
         <div className="h-3.5 w-40 rounded bg-ink-100" />

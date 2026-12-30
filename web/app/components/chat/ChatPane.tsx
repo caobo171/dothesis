@@ -602,19 +602,19 @@ export function ChatPane({ projectId, threadId, compact = false, onOpenEditor, a
     return (
       <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-12">
         <p className="text-lg font-semibold text-ink-800 m-0">
-          {status === 404 ? "This thread no longer exists" : "Couldn’t load this thread"}
+          {t(status === 404 ? "ws.threadGone.title" : "ws.threadFailed.title")}
         </p>
         <p className="mt-1.5 text-sm text-ink-500 max-w-md">
           {status === 404
-            ? "It was deleted, or the link is out of date. Pick another thread from the left rail."
-            : (threadError as Error)?.message || "Try again in a moment."}
+            ? t("ws.threadGone.body")
+            : (threadError as Error)?.message || t("ws.threadFailed.body")}
         </p>
         <button
           type="button"
           onClick={() => window.location.reload()}
           className="mt-5 inline-flex items-center px-4 py-2 rounded-full text-[13.5px] font-semibold border border-ink-200 text-ink-700 hover:bg-ink-50 transition-colors"
         >
-          Retry
+          {t("ws.retry")}
         </button>
       </div>
     );
@@ -690,11 +690,9 @@ export function ChatPane({ projectId, threadId, compact = false, onOpenEditor, a
         <div className="flex-1 flex flex-col items-center justify-center text-center px-6 text-ink-500">
           {autoWritten ? (
             <>
-              <p className="text-lg font-semibold text-ink-800">This thesis was auto-written</p>
+              <p className="text-lg font-semibold text-ink-800">{t("chatA.pane.autoWritten")}</p>
               <p className="mt-1 text-sm max-w-md">
-                All modules are complete — the draft lives in the editor and the
-                progress panel. Open the editor to read it, or type below to
-                refine any section.
+                {t("chatA.pane.autoWrittenBody")}
               </p>
               {/* Distinct label from the header's "Open editor" button — two
                   identically-named links to the same target read as a bug to
@@ -703,7 +701,7 @@ export function ChatPane({ projectId, threadId, compact = false, onOpenEditor, a
                 href={`/chat/projects/${projectId}/editor`}
                 className="mt-4 inline-flex items-center gap-2 py-2 px-5 bg-primary-600 text-white text-sm font-semibold rounded-full hover:bg-primary-700 transition-colors"
               >
-                Read your draft →
+                {t("chatA.pane.readDraft")}
               </a>
             </>
           ) : (
@@ -772,14 +770,14 @@ export function ChatPane({ projectId, threadId, compact = false, onOpenEditor, a
         <div className="mx-auto mb-2 flex w-full max-w-3xl items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
           <Zap className="h-4 w-4 shrink-0 text-amber-600" />
           <div className="flex-1 text-[13px] leading-snug text-amber-900">
-            <span className="font-semibold">You're out of credits.</span>{" "}
-            Top up to keep analyzing your thesis and chatting.
+            <span className="font-semibold">{t("chatA.outOfCredits.titleStop")}</span>{" "}
+            {t("chatA.pane.topUp")}
           </div>
           <Link
             href="/credit"
             className="shrink-0 rounded-lg bg-amber-600 px-3.5 py-1.5 text-[13px] font-semibold text-white no-underline hover:bg-amber-700"
           >
-            Upgrade credits
+            {t("chatA.upgradeCredits")}
           </Link>
         </div>
       )}
@@ -791,11 +789,13 @@ export function ChatPane({ projectId, threadId, compact = false, onOpenEditor, a
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
           <div>
             <span className="font-semibold">
-              {readOnlyAdminView ? "Read-only admin view." : "Message wasn’t sent."}
+              {t(readOnlyAdminView ? "chatA.pane.readOnly" : "chatA.pane.notSent")}
             </span>{" "}
             {readOnlyAdminView || (sendError as { status?: number } | null)?.status === 404
-              ? `Only the project owner${ownerLabel ? ` (${ownerLabel})` : ""} can post messages or change thesis content.`
-              : sendError?.message || "Please try again."}
+              ? ownerLabel
+                ? t("chatA.pane.ownerOnlyNamed", { owner: ownerLabel })
+                : t("chatA.pane.ownerOnly")
+              : sendError?.message || t("chatA.pane.tryAgain")}
           </div>
         </div>
       )}

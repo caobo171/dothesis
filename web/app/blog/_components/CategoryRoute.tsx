@@ -161,7 +161,7 @@ export async function CategoryRoute(
   const paired = await pairedCategoryPath(locale, cat.slug);
 
   return (
-    <BlogShell locale={locale} alternate={paired ?? undefined} measure>
+    <BlogShell locale={locale} alternate={paired ?? undefined}>
       <header className="blog-hero">
         <div className="lp-wrap">
           {/* Same measure as the body below. The hero used to run the full

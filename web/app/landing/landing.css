@@ -134,11 +134,39 @@ html:has(.lp-root) {
   --status-idle-bg: var(--ink-100);
   --status-idle-fg: var(--ink-500);
 
-  font-family: var(--font-sans);
+  --lp-script: sans-serif;
+
+  font-family: var(--font-sans), var(--lp-script);
   color: var(--ink-900);
   background: #fff;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+/* Inter has no Chinese or Thai glyphs, so those come from the reader's system.
+   The Latin tracking and tight heading leading go with them: Chinese characters
+   touch each other, and Thai vowels and tone marks hit the line above. */
+.lp-root:lang(zh) {
+  --lp-script: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+.lp-root:lang(th) {
+  --lp-script: "Thonburi", "Leelawadee UI", "Noto Sans Thai", sans-serif;
+}
+.lp-root:is(:lang(zh), :lang(th)) * {
+  letter-spacing: 0 !important;
+}
+.lp-root:is(:lang(zh), :lang(th)) :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+.lp-root:lang(zh) :is(h1, h2, h3) {
+  line-height: 1.3 !important;
+}
+/* Break the headline at its comma, not in the middle of a word. */
+.lp-root:lang(zh) h1 {
+  word-break: keep-all;
+}
+.lp-root:lang(th) :is(h1, h2, h3) {
+  line-height: 1.4 !important;
 }
 
 /* Tailwind preflight already zeroes most of this; restated so the page renders
@@ -193,7 +221,7 @@ html:has(.lp-root) {
    scoped to .lp-* on the landing only. */
 .lp-serif {
   /* Card / brand headings — jenni H3 preset: Inter 500, slight negative track. */
-  font-family: var(--font-sans);
+  font-family: var(--font-sans), var(--lp-script);
   font-weight: 500;
   letter-spacing: -0.01em;
 }
@@ -201,14 +229,14 @@ html:has(.lp-root) {
   /* Hero + section H2 base — jenni H1/H2: Inter Medium, tight tracking, 1.05–1.1
      line-height. Per-element size + the very tight hero tracking are set where
      each heading is rendered (Hero.tsx, SectionHead). */
-  font-family: var(--font-sans);
+  font-family: var(--font-sans), var(--lp-script);
   font-weight: 500;
   letter-spacing: -0.025em;
   line-height: 1.08;
 }
 .lp-eyebrow {
   /* jenni eyebrow preset: Inter 600, 12px, uppercase, +1.2px (~0.1em) tracking. */
-  font-family: var(--font-sans);
+  font-family: var(--font-sans), var(--lp-script);
   font-weight: 600;
   font-size: 12px;
   text-transform: uppercase;
@@ -280,10 +308,35 @@ html:has(.lp-root) {
     display: none !important;
   }
 }
+/* The header has room for short labels only on a phone. */
+.lp-narrow {
+  display: none;
+}
+@media (max-width: 560px) {
+  .lp-wide {
+    display: none;
+  }
+  .lp-narrow {
+    display: inline;
+  }
+  .lp-root .lp-nav-bar {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .lp-nav-actions {
+    gap: 8px !important;
+  }
+}
+/* A grid item will not shrink below its content's one-line width by default,
+   and the demos hold single-line text: that pushed phones into side-scroll. */
+.lp-feat-text,
+.lp-feat-demo {
+  min-width: 0;
+}
 
 /* --------------------------- Hero demo ----------------------------------- */
 .lp-doc-h {
-  font-family: var(--font-serif);
+  font-family: var(--font-serif), var(--lp-script);
   font-size: 15px;
   font-weight: 800;
   letter-spacing: 0.01em;
@@ -454,7 +507,7 @@ html:has(.lp-root) {
   white-space: nowrap;
   border-radius: var(--radius);
   border: 1px solid transparent;
-  font-family: var(--font-sans);
+  font-family: var(--font-sans), var(--lp-script);
   font-size: var(--text-base);
   font-weight: var(--weight-medium);
   height: 40px;
@@ -687,7 +740,7 @@ html:has(.lp-root) {
 .ds-module-chip {
   display: inline-flex;
   align-items: center;
-  font-family: var(--font-serif);
+  font-family: var(--font-serif), var(--lp-script);
   font-weight: var(--weight-black);
   letter-spacing: var(--tracking-label);
   border-radius: var(--radius);
@@ -715,7 +768,7 @@ html:has(.lp-root) {
   border-radius: var(--radius-chip);
   background: var(--ink-100);
   color: var(--ink-500);
-  font-family: var(--font-sans);
+  font-family: var(--font-sans), var(--lp-script);
   font-size: var(--text-eyebrow);
   font-weight: var(--weight-medium);
   text-decoration: none;
@@ -758,7 +811,7 @@ html:has(.lp-root) {
   border-radius: var(--radius-sm);
   background: none;
   color: var(--ink-500);
-  font-family: var(--font-sans);
+  font-family: var(--font-sans), var(--lp-script);
   font-size: var(--text-xxs);
   font-weight: var(--weight-medium);
   cursor: pointer;
@@ -773,7 +826,7 @@ html:has(.lp-root) {
   color: var(--ink-700);
 }
 .ds-prose {
-  font-family: var(--font-serif);
+  font-family: var(--font-serif), var(--lp-script);
   font-size: var(--text-prose);
   line-height: var(--leading-prose);
   color: var(--ink-800);

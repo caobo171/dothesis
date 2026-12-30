@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 
+import { LoadingText } from "@/app/components/common/LoadingText";
+
 import ToolRuns from "./_components/ToolRuns";
 
 /**
@@ -13,7 +15,7 @@ import ToolRuns from "./_components/ToolRuns";
  */
 export default function ToolRunsPage() {
   return (
-    <Suspense fallback={<div className="text-ink-500">Loading…</div>}>
+    <Suspense fallback={<LoadingText />}>
       <ToolRuns />
     </Suspense>
   );

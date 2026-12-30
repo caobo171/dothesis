@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { apiFetch } from "@/app/lib/api";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+import type { MessageKey } from "@/app/lib/i18n/messages/en";
 
 /**
  * PayPal redirects here after approval with ?token=<paypal_order_id>. We capture
@@ -11,13 +13,17 @@ import { apiFetch } from "@/app/lib/api";
  */
 export default function PayPalReturnPage() {
   const [state, setState] = useState<"capturing" | "ok" | "error">("capturing");
+  // The server's own message when there is one; otherwise a key, so the fallback
+  // follows the language without re-running the capture.
   const [msg, setMsg] = useState("");
+  const [msgKey, setMsgKey] = useState<MessageKey>("app.paypal.captureFailed");
+  const t = useT();
 
   useEffect(() => {
     const token = new URLSearchParams(window.location.search).get("token");
     if (!token) {
       setState("error");
-      setMsg("Missing PayPal order token.");
+      setMsgKey("app.paypal.missingToken");
       return;
     }
     (async () => {
@@ -30,24 +36,24 @@ export default function PayPalReturnPage() {
         setTimeout(() => (window.location.href = "/credit"), 2000);
       } catch (e: any) {
         setState("error");
-        setMsg(e?.message || "Could not confirm the PayPal payment.");
+        setMsg(e?.message || "");
       }
     })();
   }, []);
 
   return (
     <div className="mx-auto max-w-md px-6 py-20 text-center">
-      {state === "capturing" && <p className="text-ink-600">Confirming your PayPal payment…</p>}
+      {state === "capturing" && <p className="text-ink-600">{t("app.paypal.confirming")}</p>}
       {state === "ok" && (
         <div className="rounded-xl bg-green-50 px-4 py-6 text-green-700">
-          Payment confirmed — credits added. Redirecting…
+          {t("app.paypal.confirmed")}
         </div>
       )}
       {state === "error" && (
         <div className="rounded-xl bg-red-50 px-4 py-6 text-red-700">
-          {msg}{" "}
+          {msg || t(msgKey)}{" "}
           <a href="/credit" className="font-semibold underline">
-            Back to credits
+            {t("app.paypal.back")}
           </a>
         </div>
       )}

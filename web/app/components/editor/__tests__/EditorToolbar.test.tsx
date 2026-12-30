@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render as rtlRender, screen, waitFor, fireEvent } from "@testing-library/react";
+import { LocaleProvider } from "@/app/lib/i18n/LocaleProvider";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
@@ -7,6 +8,10 @@ import StarterKit from "@tiptap/starter-kit";
 import { Table, TableRow, TableHeader, TableCell } from "@tiptap/extension-table";
 import { Markdown } from "tiptap-markdown";
 import { EditorToolbar, SPACING } from "../EditorToolbar";
+
+const render = (ui: React.ReactElement) => rtlRender(ui, {
+  wrapper: ({ children }) => <LocaleProvider initialLocale="vi" hasCookie>{children}</LocaleProvider>,
+});
 
 
 // The toolbar moved out of ChapterEditor (chapters now stack on one page under
@@ -96,7 +101,7 @@ describe("paragraph spacing", () => {
     const select = screen.getByLabelText("Giãn dòng");
     expect(select).toHaveTextContent("Vừa");
 
-    const airy = SPACING.findIndex(o => o.label === "Rất thoáng");
+    const airy = SPACING.findIndex(o => o.labelKey === "edx.tb.spacing.airy");
     await userEvent.click(select);
     await userEvent.click(await screen.findByRole("option", { name: "Rất thoáng" }));
     expect(onSpacing).toHaveBeenCalledWith(SPACING[airy].lineHeight, SPACING[airy].paraGap);

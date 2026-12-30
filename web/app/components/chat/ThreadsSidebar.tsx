@@ -1,5 +1,7 @@
 import { MessageSquare } from "lucide-react";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+
 
 export type Thread = {
   id: string;
@@ -30,10 +32,11 @@ export function ThreadsSidebar({
   // the same diff. ChatShellLayout consumes it directly now.
   onCreateThread?: () => void;
 }) {
+  const tr = useT();
   return (
     <aside className="w-52 bg-white flex flex-col h-full">
       <div className="px-4 pt-3.5 pb-2">
-        <h3 className="text-[11px] uppercase tracking-[0.1em] text-ink-500 font-bold">Threads</h3>
+        <h3 className="text-[11px] uppercase tracking-[0.1em] text-ink-500 font-bold">{tr("chatB.threads.title")}</h3>
       </div>
       <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-0.5">
         {threads.map(t => (

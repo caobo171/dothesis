@@ -15,6 +15,8 @@
  * is the single-host behaviour `dev.sh` has always had on localhost:3006.
  */
 
+import { LANDING_PATHS } from "./i18n/path-locale";
+
 const strip = (value) =>
   (value || "").trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "").toLowerCase();
 
@@ -38,10 +40,10 @@ export const SPLIT_ENABLED = Boolean(MARKETING_HOST && APP_HOST);
  * The site-wide share card is app/opengraph-image.jpg, served as
  * `/opengraph-image.jpg`: the extension lets the static-file rule in proxy.js
  * spare it on either host, so it needs no entry here. */
-const MARKETING_PREFIXES = ["/blog", "/compare", "/_next", "/sitemap.xml", "/robots.txt"];
+const MARKETING_PREFIXES = [...LANDING_PATHS, "/blog", "/compare", "/_next", "/sitemap.xml", "/robots.txt"];
 
 /** Public content, wherever it is asked for, has one home: the marketing host. */
-const PUBLIC_CONTENT_PREFIXES = ["/blog", "/compare", "/landing"];
+const PUBLIC_CONTENT_PREFIXES = [...LANDING_PATHS, "/blog", "/compare", "/landing"];
 
 export function hostFromHeader(value) {
   // `Host` carries the port in development and behind some proxies; the port is
@@ -69,6 +71,7 @@ const under = (pathname, prefix) => pathname === prefix || pathname.startsWith(`
  *   `/landing`  301s to `/`, so the page is not reachable at two URLs. The
  *               rewrite above does not re-enter this function, so there is no
  *               loop between the two rules.
+ *   `/vi`, …    the landing page in another language, served.
  *   `/blog/…`   served.
  *   anything else is a product route: 308 to the app host, preserving the path
  *               and the method, so an old bookmark still lands in the right place.

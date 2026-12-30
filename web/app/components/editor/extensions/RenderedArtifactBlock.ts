@@ -2,20 +2,25 @@ import { Extension } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
+import { translate } from "@/app/lib/i18n/locale";
+import type { MessageKey } from "@/app/lib/i18n/messages/en";
+
 
 const MARKER_RE = /<!--dt-rendered:(begin) kind=([a-z0-9_]+) sha=[0-9a-f]+-->|<!--dt-rendered:(end) kind=([a-z0-9_]+)-->/g;
 
-const LABELS: Record<string, string> = {
-  measurement_model: "Mô hình đo lường",
-  scale_reliability: "Độ tin cậy thang đo",
-  discriminant_validity: "Giá trị phân biệt",
-  model_fit: "Độ phù hợp mô hình",
-  structural_paths: "Kiểm định giả thuyết",
-  descriptives: "Thống kê mô tả",
-  r2_q2: "Năng lực giải thích và dự báo",
-  data_cleaning: "Sàng lọc dữ liệu",
-  limitations: "Hạn chế nghiên cứu",
+const LABELS: Record<string, MessageKey> = {
+  measurement_model: "edx.rendered.measurement_model",
+  scale_reliability: "edx.rendered.scale_reliability",
+  discriminant_validity: "edx.rendered.discriminant_validity",
+  model_fit: "edx.rendered.model_fit",
+  structural_paths: "edx.rendered.structural_paths",
+  descriptives: "edx.rendered.descriptives",
+  r2_q2: "edx.rendered.r2_q2",
+  data_cleaning: "edx.rendered.data_cleaning",
+  limitations: "edx.rendered.limitations",
 };
+
+type T = (key: MessageKey) => string;
 
 
 /**
@@ -27,10 +32,15 @@ const LABELS: Record<string, string> = {
  * the exact marker bytes remain in the ProseMirror document and serialized
  * Markdown.
  */
-export const RenderedArtifactBlock = Extension.create({
+export const RenderedArtifactBlock = Extension.create<{ getT: () => T }>({
   name: "renderedArtifactBlock",
 
+  addOptions() {
+    return { getT: () => (key: MessageKey) => translate("vi", key) };
+  },
+
   addProseMirrorPlugins() {
+    const { getT } = this.options;
     return [
       new Plugin({
         props: {
@@ -64,7 +74,7 @@ export const RenderedArtifactBlock = Extension.create({
                       ? {
                           class: "dt-rendered-boundary dt-rendered-start",
                           "data-dt-kind": kind,
-                          "data-dt-label": LABELS[kind] || kind.replace(/_/g, " "),
+                          "data-dt-label": LABELS[kind] ? getT()(LABELS[kind]) : kind.replace(/_/g, " "),
                         }
                       : { class: "dt-rendered-boundary dt-rendered-end", "data-dt-kind": kind },
                   ));

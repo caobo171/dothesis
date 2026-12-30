@@ -3,12 +3,18 @@ import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
 import { ReactRenderer } from "@tiptap/react";
 import { computePosition, flip, offset, shift } from "@floating-ui/dom";
 
+import { translate, type TParams } from "@/app/lib/i18n/locale";
+import type { MessageKey } from "@/app/lib/i18n/messages/en";
 import { SlashCommandList, type SlashCommandListHandle } from "../SlashCommandList";
 
 
+type T = (key: MessageKey, params?: TParams) => string;
+
 export type SlashItem = {
+  /** English name: stable id for React keys and always searchable. */
   title: string;
-  subtitle: string;
+  titleKey: MessageKey;
+  subtitleKey: MessageKey;
   icon: string;
   // Free-text search terms beyond the title (e.g. "h1" for Heading 1).
   aliases?: string[];
@@ -21,60 +27,61 @@ export type SlashItem = {
 // can produce a block the markdown serializer / exporter doesn't understand.
 const ITEMS: SlashItem[] = [
   {
-    title: "Text", subtitle: "Plain paragraph", icon: "¶", aliases: ["paragraph", "p", "body"],
+    title: "Text", titleKey: "edx.slash.text.title", subtitleKey: "edx.slash.text.subtitle", icon: "¶", aliases: ["paragraph", "p", "body"],
     command: ({ editor, range }) => editor.chain().focus().deleteRange(range).setParagraph().run(),
   },
   {
-    title: "Heading 1", subtitle: "Large section title", icon: "H1", aliases: ["h1", "title"],
+    title: "Heading 1", titleKey: "edx.slash.h1.title", subtitleKey: "edx.slash.h1.subtitle", icon: "H1", aliases: ["h1", "title"],
     command: ({ editor, range }) => editor.chain().focus().deleteRange(range).setNode("heading", { level: 1 }).run(),
   },
   {
-    title: "Heading 2", subtitle: "Medium section title", icon: "H2", aliases: ["h2", "subtitle"],
+    title: "Heading 2", titleKey: "edx.slash.h2.title", subtitleKey: "edx.slash.h2.subtitle", icon: "H2", aliases: ["h2", "subtitle"],
     command: ({ editor, range }) => editor.chain().focus().deleteRange(range).setNode("heading", { level: 2 }).run(),
   },
   {
-    title: "Heading 3", subtitle: "Small section title", icon: "H3", aliases: ["h3"],
+    title: "Heading 3", titleKey: "edx.slash.h3.title", subtitleKey: "edx.slash.h3.subtitle", icon: "H3", aliases: ["h3"],
     command: ({ editor, range }) => editor.chain().focus().deleteRange(range).setNode("heading", { level: 3 }).run(),
   },
   {
-    title: "Heading 4", subtitle: "Compact subsection title", icon: "H4", aliases: ["h4"],
+    title: "Heading 4", titleKey: "edx.slash.h4.title", subtitleKey: "edx.slash.h4.subtitle", icon: "H4", aliases: ["h4"],
     command: ({ editor, range }) => editor.chain().focus().deleteRange(range).setNode("heading", { level: 4 }).run(),
   },
   {
-    title: "Bullet list", subtitle: "Unordered list", icon: "•", aliases: ["ul", "unordered", "bullets"],
+    title: "Bullet list", titleKey: "edx.slash.bullet.title", subtitleKey: "edx.slash.bullet.subtitle", icon: "•", aliases: ["ul", "unordered", "bullets"],
     command: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleBulletList().run(),
   },
   {
-    title: "Numbered list", subtitle: "Ordered list", icon: "1.", aliases: ["ol", "ordered", "numbers"],
+    title: "Numbered list", titleKey: "edx.slash.numbered.title", subtitleKey: "edx.slash.numbered.subtitle", icon: "1.", aliases: ["ol", "ordered", "numbers"],
     command: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleOrderedList().run(),
   },
   {
-    title: "Quote", subtitle: "Block quotation", icon: "❝", aliases: ["blockquote", "citation"],
+    title: "Quote", titleKey: "edx.slash.quote.title", subtitleKey: "edx.slash.quote.subtitle", icon: "❝", aliases: ["blockquote", "citation"],
     command: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleBlockquote().run(),
   },
   {
-    title: "Code block", subtitle: "Monospaced code", icon: "</>", aliases: ["code", "pre", "snippet"],
+    title: "Code block", titleKey: "edx.slash.code.title", subtitleKey: "edx.slash.code.subtitle", icon: "</>", aliases: ["code", "pre", "snippet"],
     command: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleCodeBlock().run(),
   },
   {
-    title: "Table", subtitle: "Insert a 3 × 3 table", icon: "▦", aliases: ["grid", "rows", "columns"],
+    title: "Table", titleKey: "edx.slash.table.title", subtitleKey: "edx.slash.table.subtitle", icon: "▦", aliases: ["grid", "rows", "columns"],
     command: ({ editor, range }) => editor.chain().focus().deleteRange(range).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
   },
   {
-    title: "Divider", subtitle: "Horizontal rule", icon: "—", aliases: ["hr", "rule", "separator"],
+    title: "Divider", titleKey: "edx.slash.divider.title", subtitleKey: "edx.slash.divider.subtitle", icon: "—", aliases: ["hr", "rule", "separator"],
     command: ({ editor, range }) => editor.chain().focus().deleteRange(range).setHorizontalRule().run(),
   },
 ];
 
 
 // Exported for unit testing: case-insensitive match on title + aliases. Empty
-// query returns the full palette.
-export function getSlashItems(query: string): SlashItem[] {
+// query returns the full palette. With `t`, the shown label matches too.
+export function getSlashItems(query: string, t?: T): SlashItem[] {
   const q = query.trim().toLowerCase();
   if (!q) return ITEMS;
   return ITEMS.filter(
     item =>
       item.title.toLowerCase().includes(q) ||
+      t?.(item.titleKey).toLowerCase().includes(q) ||
       item.aliases?.some(a => a.includes(q)),
   );
 }
@@ -140,10 +147,15 @@ function makeRenderer() {
 }
 
 
-export const SlashCommand = Extension.create({
+export const SlashCommand = Extension.create<{ getT: () => T }>({
   name: "slashCommand",
 
+  addOptions() {
+    return { getT: () => (key: MessageKey, params?: TParams) => translate("vi", key, params) };
+  },
+
   addProseMirrorPlugins() {
+    const { getT } = this.options;
     return [
       Suggestion<SlashItem>({
         editor: this.editor,
@@ -152,7 +164,7 @@ export const SlashCommand = Extension.create({
         // so "/" inside a word (URLs, fractions) doesn't pop the menu.
         allowSpaces: false,
         startOfLine: false,
-        items: ({ query }) => getSlashItems(query),
+        items: ({ query }) => getSlashItems(query, getT()),
         // suggestion calls this with the chosen item as `props`.
         command: ({ editor, range, props }) => props.command({ editor, range }),
         render: makeRenderer,

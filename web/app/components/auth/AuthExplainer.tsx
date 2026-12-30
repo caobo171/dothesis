@@ -24,8 +24,11 @@
 import "@/app/landing/landing.css";
 
 import { ProductMock } from "@/app/landing/_components/ProductMock";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
 
 export function AuthExplainer() {
+  const t = useT();
+
   return (
     // 560 rather than the hero's 980: at the "done" step the page is zoomed to
     // fit the frame's HEIGHT, so a wide frame just adds white to either side of
@@ -41,7 +44,7 @@ export function AuthExplainer() {
     // regardless of how the utility and stylesheet layers end up ordered.
     <div className="lp-root w-full max-w-[560px]" style={{ background: "transparent" }}>
       <div className="lp-eyebrow" style={{ color: "var(--primary-600)" }}>
-        Idea → thesis
+        {t("auth.explainer.eyebrow")}
       </div>
       <h2
         className="lp-display"
@@ -52,7 +55,7 @@ export function AuthExplainer() {
           lineHeight: 1.2,
         }}
       >
-        One thread, from a topic idea to a submitted draft.
+        {t("auth.explainer.title")}
       </h2>
 
       {/* Shorter than the hero's 600/420: this column is a viewport tall with

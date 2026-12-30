@@ -2,7 +2,7 @@
 
 import { AlertTriangle, Check, Loader2, Save } from "lucide-react";
 
-import { useT } from "@/app/lib/i18n/LocaleProvider";
+import { useLocale } from "@/app/lib/i18n/LocaleProvider";
 
 /**
  * Whether this chapter has unsaved changes, and the button that saves it.
@@ -28,7 +28,7 @@ export function SaveBar({
    *  save is WHICH changes. */
   onShowChanges?: () => void;
 }) {
-  const t = useT();
+  const { t, locale } = useLocale();
 
   return (
     <div className="flex items-center gap-2 text-[11.5px]" data-testid="save-bar">
@@ -53,7 +53,7 @@ export function SaveBar({
             <Check className="h-3 w-3 text-ink-400" aria-hidden />
             <span className="text-ink-400">
               {t("editor.save.savedAt", {
-                time: lastSavedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                time: lastSavedAt.toLocaleTimeString(locale === "vi" ? "vi-VN" : "en-US", { hour: "2-digit", minute: "2-digit" }),
               })}
             </span>
           </>

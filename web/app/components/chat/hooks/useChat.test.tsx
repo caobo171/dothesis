@@ -6,10 +6,19 @@ import { streamResponse } from "../../../../tests/helpers/sseResponse";
 import { SWRConfig } from "swr";
 import { ReactNode } from "react";
 import { useChat } from "./useChat";
+import { LocaleProvider } from "@/app/lib/i18n/LocaleProvider";
 
 
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <SWRConfig value={{ dedupingInterval: 0, provider: () => new Map() }}>{children}</SWRConfig>
+  <LocaleProvider initialLocale="en" hasCookie>
+    <SWRConfig value={{ dedupingInterval: 0, provider: () => new Map() }}>{children}</SWRConfig>
+  </LocaleProvider>
+);
+
+const viWrapper = ({ children }: { children: ReactNode }) => (
+  <LocaleProvider initialLocale="vi" hasCookie>
+    <SWRConfig value={{ dedupingInterval: 0, provider: () => new Map() }}>{children}</SWRConfig>
+  </LocaleProvider>
 );
 
 
@@ -171,7 +180,7 @@ describe("useChat — attachments settle after the optimistic paint", () => {
       }),
     );
 
-    const { result } = renderHook(() => useChat("t1"), { wrapper });
+    const { result } = renderHook(() => useChat("t1"), { wrapper: viWrapper });
     await waitFor(() => expect(result.current.messages).toEqual([]));
 
     await act(async () => {

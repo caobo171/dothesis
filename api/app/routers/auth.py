@@ -14,9 +14,10 @@ from datetime import datetime, timezone
 import logging
 import re
 import secrets
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, BeforeValidator, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -38,10 +39,22 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 USERNAME_RE = re.compile(r"^[a-zA-Z0-9_]{3,32}$")
 
 
+# Language of the emails we send. Anything unrecognised means English rather
+# than a 422: a bad preference must not block signup or a password reset.
+MailLocale = Annotated[Literal["en", "vi"],
+                       BeforeValidator(lambda v: v if v in ("en", "vi") else "en")]
+
+VERIFY_SUBJECT = {"en": "Confirm your DoThesis email",
+                  "vi": "Xác nhận email DoThesis của bạn"}
+RESET_SUBJECT = {"en": "Reset your DoThesis password",
+                 "vi": "Đặt lại mật khẩu DoThesis của bạn"}
+
+
 class SignupRequest(BaseModel):
     username: str = Field(min_length=3, max_length=32)
     email: EmailStr
     password: str = Field(min_length=8, max_length=200)
+    locale: MailLocale = "en"
 
 
 class LoginRequest(BaseModel):
@@ -118,7 +131,7 @@ def signup(body: SignupRequest,
     verify_url = f"{settings.web_origin}/verify?token={token}"
     send_template(email, "verify_email",
                   {"username": user.username, "verify_url": verify_url, "expires_hours": 24},
-                  "Confirm your DoThesis email")
+                  VERIFY_SUBJECT[body.locale], locale=body.locale)
     user.last_verify_sent_at = datetime.now(timezone.utc)
     db.commit()
     # Signup itself doesn't auth the user — they must verify email first.
@@ -222,6 +235,7 @@ class EmailRequest(BaseModel):
     """Email-only requests (resend verification, forgot password) — no
     access token because the user isn't logged in."""
     email: EmailStr
+    locale: MailLocale = "en"
 
 
 RESEND_THROTTLE_SECONDS = 60
@@ -250,7 +264,7 @@ def resend_verification(body: EmailRequest,
     verify_url = f"{settings.web_origin}/verify?token={token}"
     sent = send_template(user.email, "verify_email",
                          {"username": user.username, "verify_url": verify_url, "expires_hours": 24},
-                         "Confirm your DoThesis email")
+                         VERIFY_SUBJECT[body.locale], locale=body.locale)
     if not sent:
         # Report the failure *and* skip the throttle stamp: recording
         # last_verify_sent_at for a mail that never left would lock the user
@@ -280,7 +294,7 @@ def forgot_password(body: EmailRequest,
     reset_url = f"{settings.web_origin}/reset-password?token={token}"
     sent = send_template(user.email, "reset_password",
                          {"username": user.username, "reset_url": reset_url, "expires_minutes": 60},
-                         "Reset your DoThesis password")
+                         RESET_SUBJECT[body.locale], locale=body.locale)
     if not sent:
         # The account exists, so the send genuinely failed (SES error) — that
         # is not information an attacker can use to enumerate, and reporting it

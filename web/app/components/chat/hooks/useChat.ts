@@ -1,14 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import useSWR, { mutate as globalMutate } from "swr";
-import { useStream, type SSEEvent } from "./useStream";
+import { StreamRequestError, useStream, type SSEEvent } from "./useStream";
 import type { WidgetHint } from "../widgets/types";
 import type { ContextUsageSnapshot } from "../ContextUsageIndicator";
 // (WidgetHint imported above is reused for the optimistic-message cast
 //  where we pack the attachments-shape variant into tool_calls_json.)
 import { apiFetch } from "@/app/lib/api";
 import { tokenStore } from "@/app/lib/tokenStore";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
 
 
 // SWR fetcher routed through apiFetch as a POST (POST-only API) so the
@@ -95,6 +96,7 @@ export function selectContextUsage(
 
 
 export function useChat(threadId: string) {
+  const t = useT();
   const stream = useStream();
   const { data: messages, mutate, isLoading: messagesLoading } = useSWR<Message[]>(
     `/threads/${threadId}/messages/list`,
@@ -171,7 +173,17 @@ export function useChat(threadId: string) {
 
   // An attachment that never uploaded fails the send before any request is
   // made, so it has no stream event to ride on and needs its own slot.
-  const [uploadError, setUploadError] = useState<Error | null>(null);
+  const [uploadFailed, setUploadFailed] = useState(false);
+  // Built at render so the banner follows the chosen language. The stream's
+  // HTTP-status fallback is re-worded here for the same reason.
+  const sendError = useMemo(() => {
+    if (uploadFailed) return new Error(t("chatA.chat.uploadFailed"));
+    const e = stream.state.error;
+    if (e instanceof StreamRequestError && e.message === `Request failed (HTTP ${e.status})`) {
+      return new StreamRequestError(e.status, t("chatA.chat.requestFailed", { status: e.status }));
+    }
+    return e;
+  }, [uploadFailed, stream.state.error, t]);
 
   const send = async (
     text: string,
@@ -195,7 +207,7 @@ export function useChat(threadId: string) {
     // api/app/routers/uploads.py) never holds the composer or the bubble.
     settleUploads?: () => Promise<{ upload_id: string; filename: string; size_bytes: number }[]>,
   ) => {
-    setUploadError(null);
+    setUploadFailed(false);
     // Optimistic update: show user message immediately before server confirms
     const optimistic: Message = {
       id: -Date.now(),
@@ -236,10 +248,7 @@ export function useChat(threadId: string) {
       } catch {
         awaitingAssistantRef.current = null;
         void mutate(messages ?? [], false);   // take the optimistic bubble back
-        setUploadError(new Error(
-          "Tệp đính kèm tải lên không thành công — tin nhắn chưa được gửi. " +
-          "Bạn thử đính kèm lại nhé.",
-        ));
+        setUploadFailed(true);
         return;
       }
     }
@@ -297,7 +306,7 @@ export function useChat(threadId: string) {
     inflight: stream.state.inflight,
     // An upload that failed is a send that failed, even though no request was
     // made — surface it through the same banner the stream's errors use.
-    error: uploadError ?? stream.state.error,
+    error: sendError,
     send,
   };
 }

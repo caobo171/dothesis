@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { hostFromHeader, isMarketingHost, routeForHost } from "./app/lib/hosts";
+import { LANDING_PATHS, localeFromPath } from "./app/lib/i18n/path-locale";
 
 // Route gating happens server-side in this middleware. With JWT auth, the
 // real authoritative token lives in localStorage — which the middleware
@@ -38,6 +39,15 @@ const PUBLIC_PATHS = [
   "/_next", "/favicon.ico",
 ];
 
+// Exact, not a prefix like the list above: "/vi" as a prefix would open every
+// future route that happens to start with those two letters.
+const PUBLIC_EXACT = LANDING_PATHS;
+
+// Same names as app/lib/i18n/locale.ts, which cannot be imported here without
+// bundling both string catalogues into the proxy.
+const LOCALE_COOKIE = "dothesis_lang";
+const LOCALE_HEADER = "x-dothesis-locale";
+
 const AUTH_MARKER_COOKIE = "dothesis_access_token";
 
 // Files served straight out of web/public. The matcher below only spares
@@ -45,6 +55,41 @@ const AUTH_MARKER_COOKIE = "dothesis_access_token";
 // actual favicon.png) was being 307'd to /login and rendering as a broken image
 // on the signed-out auth screens — the one audience guaranteed to see them.
 const PUBLIC_FILE = /\.(png|jpe?g|gif|svg|webp|avif|ico|woff2?|txt|xml|json)$/i;
+
+/**
+ * Continue, telling the root layout which language to render.
+ *
+ * `path` is the page being rendered, after any rewrite. When it names a
+ * language, that goes in a header. Otherwise `?lang=` may carry one over from
+ * the marketing host, whose cookies this host never sees: it is written into
+ * the request too, so the very first paint is already in that language.
+ */
+function render(request, path, rewriteTo) {
+  const headers = new Headers(request.headers);
+  // Never trust a client-sent copy.
+  headers.delete(LOCALE_HEADER);
+  const pinned = localeFromPath(path);
+  if (pinned) headers.set(LOCALE_HEADER, pinned);
+
+  const asked = request.nextUrl.searchParams.get("lang");
+  const lang = !pinned && (asked === "vi" || asked === "en") ? asked : null;
+  if (lang) {
+    const kept = (headers.get("cookie") || "")
+      .split(";")
+      .map((c) => c.trim())
+      .filter((c) => c && !c.startsWith(`${LOCALE_COOKIE}=`));
+    headers.set("cookie", [...kept, `${LOCALE_COOKIE}=${lang}`].join("; "));
+  }
+
+  const init = { request: { headers } };
+  const response = rewriteTo ? NextResponse.rewrite(rewriteTo, init) : NextResponse.next(init);
+  if (lang) {
+    response.cookies.set(LOCALE_COOKIE, lang, {
+      path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax",
+    });
+  }
+  return response;
+}
 
 export function proxy(request) {
   const { pathname } = request.nextUrl;
@@ -69,13 +114,15 @@ export function proxy(request) {
   if (route.action === "rewrite") {
     const url = request.nextUrl.clone();
     url.pathname = route.to;
-    return NextResponse.rewrite(url);
+    return render(request, route.to, url);
   }
   // Nothing on the marketing host is behind a login, so the auth gate below
   // would only ever misfire there.
-  if (isMarketingHost(host)) return NextResponse.next();
+  if (isMarketingHost(host)) return render(request, pathname);
 
-  if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) return NextResponse.next();
+  if (PUBLIC_EXACT.includes(pathname) || PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
+    return render(request, pathname);
+  }
 
   const marker = request.cookies.get(AUTH_MARKER_COOKIE);
   if (!marker || !marker.value) {
@@ -84,7 +131,7 @@ export function proxy(request) {
     url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
-  return NextResponse.next();
+  return render(request, pathname);
 }
 
 export const config = {

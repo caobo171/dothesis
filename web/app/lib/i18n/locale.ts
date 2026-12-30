@@ -21,6 +21,9 @@ export const DEFAULT_LOCALE: Locale = "vi";
 /** Cookie name. Read server-side on every request; written once client-side. */
 export const LOCALE_COOKIE = "dothesis_lang";
 
+/** Request header proxy.js sets when the URL itself decides the language. */
+export const LOCALE_HEADER = "x-dothesis-locale";
+
 /** One year — a student's language preference is not a session-scoped thing. */
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 

@@ -47,7 +47,7 @@ describe("ThesisEditor", () => {
     // Never-resolving fetch keeps SWR in the loading state.
     (global.fetch as any) = vi.fn().mockImplementation(() => new Promise(() => {}));
     renderWithFreshCache(<ThesisEditor projectId="p1" />);
-    expect(screen.getByLabelText("Đang tải trình soạn thảo")).toBeInTheDocument();
+    expect(screen.getByLabelText("Loading the editor")).toBeInTheDocument();
   });
 
   it("renders EmptyState when no chapters", async () => {
@@ -84,8 +84,8 @@ describe("ThesisEditor", () => {
     renderWithFreshCache(<ThesisEditor projectId="p1" />);
     // The toolbar binds to the active chapter editor and must appear exactly
     // once, not once per stacked chapter.
-    await waitFor(() => expect(screen.getByRole("toolbar", { name: "Định dạng" })).toBeInTheDocument());
-    expect(screen.getAllByRole("toolbar", { name: "Định dạng" })).toHaveLength(1);
+    await waitFor(() => expect(screen.getByRole("toolbar", { name: "Formatting" })).toBeInTheDocument());
+    expect(screen.getAllByRole("toolbar", { name: "Formatting" })).toHaveLength(1);
   });
 });
 

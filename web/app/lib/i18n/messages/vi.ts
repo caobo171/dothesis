@@ -16,6 +16,12 @@
  */
 import type { MessageKey } from "./en";
 
+import { authVi } from "./auth";
+import { editorVi } from "./editor";
+import { chatAVi } from "./chatA";
+import { chatBVi } from "./chatB";
+import { appVi } from "./app";
+
 export const vi: Record<MessageKey, string> = {
   // --- /new — trình phân tích luận văn ---
   // --- Auto Thesis mode ---
@@ -562,6 +568,9 @@ export const vi: Record<MessageKey, string> = {
   "txn.reason.paperRun": "Chạy luận văn",
   "txn.reason.purchase": "Nạp credit",
   "txn.reason.refund": "Hoàn credit",
+  "txn.reason.signupBonus": "Credit tặng khi đăng ký",
+  "txn.reason.adminGrant": "Credit do DoThesis cộng",
+  "txn.reason.claimReview": "Kiểm tra luận điểm",
 
   // Tên công cụ theo cách sinh viên gọi, không phải slug của máy chủ — thứ mà
   // danh sách này vẫn hiện cho tới khi các công cụ bắt đầu tính tiền theo tên riêng.
@@ -973,4 +982,9 @@ export const vi: Record<MessageKey, string> = {
   "admin.blog.published": "Đã xuất bản",
   "admin.blog.scheduled": "Hẹn giờ",
   "admin.blog.search": "Tìm",
+  ...authVi,
+  ...editorVi,
+  ...chatAVi,
+  ...chatBVi,
+  ...appVi,
 };

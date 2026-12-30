@@ -1,6 +1,8 @@
 import logging
 from unittest.mock import patch
 
+import pytest
+
 from app.mail import send_template
 
 
@@ -52,3 +54,27 @@ def test_real_mode_calls_ses(monkeypatch):
             assert "Hi alice" in kwargs["Content"]["Simple"]["Body"]["Html"]["Data"]
     finally:
         sample.unlink(missing_ok=True)
+
+
+@pytest.mark.parametrize("template, locale, expected", [
+    ("verify_email", "vi", "Xác nhận email của bạn"),
+    ("verify_email", "en", "Confirm your email"),
+    ("verify_email", "fr", "Confirm your email"),
+    ("reset_password", "vi", "Đặt lại mật khẩu"),
+    ("reset_password", "en", "Reset your password"),
+])
+def test_template_follows_locale(template, locale, expected):
+    with patch("app.mail.send_html", return_value=True) as send:
+        send_template("alice@e.com", template, {"username": "alice"}, "S", locale=locale)
+    assert expected in send.call_args.args[2]
+
+
+@pytest.mark.parametrize("model", ["SignupRequest", "EmailRequest"])
+def test_request_locale_falls_back_to_english(model):
+    from app.routers import auth
+    body = {"username": "alice", "email": "a@e.com", "password": "supersecret"}
+    cls = getattr(auth, model)
+    assert cls(**body).locale == "en"
+    assert cls(**body, locale="vi").locale == "vi"
+    for bad in ("fr", "", None, 1, ["vi"]):
+        assert cls(**body, locale=bad).locale == "en"

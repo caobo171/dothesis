@@ -1297,6 +1297,9 @@ button { font: inherit; cursor: pointer; }
   font-weight: 700;
   letter-spacing: 0.02em;
 }
+html[lang="vi"] .editor-prose .dt-rendered-start::before {
+  content: "Kết quả đã tạo · " attr(data-dt-label);
+}
 .editor-prose .dt-rendered-end {
   margin-bottom: 2rem;
   padding: 10px 12px 12px;

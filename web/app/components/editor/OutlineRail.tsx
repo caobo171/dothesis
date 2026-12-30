@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { BookOpen, ListTree } from "lucide-react";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+import type { MessageKey } from "@/app/lib/i18n/messages/en";
+
 
 export type ChapterName = "intro" | "lit_review" | "methodology" | "results" | "conclusion";
 
@@ -16,12 +19,12 @@ export type ChapterName = "intro" | "lit_review" | "methodology" | "results" | "
 // from here instead of hardcoding a number that can drift out of sync — a
 // hardcoded `6` is exactly how the retired sixth chapter kept showing up
 // after the backend collapsed to five.
-export const CHAPTER_ORDER: { name: ChapterName; label: string }[] = [
-  { name: "intro",        label: "Ch 1 - Introduction" },
-  { name: "lit_review",   label: "Ch 2 - Literature Review" },
-  { name: "methodology",  label: "Ch 3 - Methodology" },
-  { name: "results",      label: "Ch 4 - Results" },
-  { name: "conclusion",   label: "Ch 5 - Conclusions and Recommendations" },
+export const CHAPTER_ORDER: { name: ChapterName; labelKey: MessageKey }[] = [
+  { name: "intro", labelKey: "edx.chapter.intro" },
+  { name: "lit_review", labelKey: "edx.chapter.lit_review" },
+  { name: "methodology", labelKey: "edx.chapter.methodology" },
+  { name: "results", labelKey: "edx.chapter.results" },
+  { name: "conclusion", labelKey: "edx.chapter.conclusion" },
 ];
 
 
@@ -37,32 +40,33 @@ type Props = {
 // Left rail. Pure presentation — save-before-switch logic lives in
 // the parent so the rail stays unit-testable without server coupling.
 export function OutlineRail({ present, active, onSelect, contents = [], onSelectHeading }: Props) {
+  const t = useT();
   const [tab, setTab] = useState<"chapters" | "contents">("chapters");
   return (
-    <nav aria-label="Chapters" className="editor-outline-rail w-[236px] shrink-0 overflow-y-auto border-r border-ink-100 bg-[#fbfbfa] px-3 py-5">
+    <nav aria-label={t("edx.outline.aria")} className="editor-outline-rail w-[236px] shrink-0 overflow-y-auto border-r border-ink-100 bg-[#fbfbfa] px-3 py-5">
       <div className="mb-4 flex items-center justify-between px-2">
         <div>
-          <div className="text-[11px] font-semibold tracking-[0.08em] text-ink-400">DOCUMENT</div>
-          <div className="mt-0.5 text-sm font-semibold text-ink-900">Outline</div>
+          <div className="text-[11px] font-semibold tracking-[0.08em] text-ink-400">{t("edx.outline.document")}</div>
+          <div className="mt-0.5 text-sm font-semibold text-ink-900">{t("edx.outline.title")}</div>
         </div>
         <span className="rounded-md bg-ink-100 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-ink-500">
           {present.length}/5
         </span>
       </div>
-      <div className="mb-3 grid grid-cols-2 rounded-lg bg-ink-100 p-1" role="tablist" aria-label="Document navigation">
+      <div className="mb-3 grid grid-cols-2 rounded-lg bg-ink-100 p-1" role="tablist" aria-label={t("edx.outline.navAria")}>
         <RailTab active={tab === "chapters"} onClick={() => setTab("chapters")} icon={<BookOpen className="h-3.5 w-3.5" />}>
-          Chương
+          {t("edx.outline.tabChapters")}
         </RailTab>
         <RailTab active={tab === "contents"} onClick={() => setTab("contents")} icon={<ListTree className="h-3.5 w-3.5" />}>
-          Mục lục
+          {t("edx.outline.tabContents")}
         </RailTab>
       </div>
       {tab === "chapters" ? <div className="space-y-1">
-      {CHAPTER_ORDER.map(({ name, label }) => {
+      {CHAPTER_ORDER.map(({ name, labelKey }) => {
         const isPresent = present.includes(name);
         const isActive = name === active;
         const chapterNo = CHAPTER_ORDER.findIndex(chapter => chapter.name === name) + 1;
-        const shortLabel = label.replace(/^Ch \d+ - /, "");
+        const shortLabel = t(labelKey);
         return (
           <button
             key={name}
@@ -83,15 +87,15 @@ export function OutlineRail({ present, active, onSelect, contents = [], onSelect
             </span>
             <span className="min-w-0">
               <span className="block text-[13px] font-medium leading-5">{shortLabel}</span>
-              <span className="block text-[10px] leading-4 text-ink-400">Chapter {chapterNo}</span>
+              <span className="block text-[10px] leading-4 text-ink-400">{t("edx.chapterNo", { n: chapterNo })}</span>
             </span>
           </button>
         );
       })}
       </div> : (
-        <div className="space-y-0.5" role="tabpanel" aria-label="Mục lục">
+        <div className="space-y-0.5" role="tabpanel" aria-label={t("edx.outline.tabContents")}>
           {contents.length === 0 ? (
-            <div className="px-2 py-6 text-center text-xs leading-5 text-ink-400">Chưa có tiêu đề trong tài liệu.</div>
+            <div className="px-2 py-6 text-center text-xs leading-5 text-ink-400">{t("edx.outline.noHeadings")}</div>
           ) : CHAPTER_ORDER.filter(chapter => present.includes(chapter.name)).map((chapter, chapterIndex) => {
             const chapterItems = contents.filter(item => item.chapter === chapter.name);
             if (chapterItems.length === 0) return null;
@@ -100,7 +104,7 @@ export function OutlineRail({ present, active, onSelect, contents = [], onSelect
             // make one chapter look nested under the previous chapter.
             const baseLevel = Math.min(...chapterItems.map(item => item.level));
             const chapterNo = CHAPTER_ORDER.findIndex(item => item.name === chapter.name) + 1;
-            const shortLabel = chapter.label.replace(/^Ch \d+ - /, "");
+            const shortLabel = t(chapter.labelKey);
             const isActive = chapter.name === active;
             return (
               <section key={chapter.name} className={chapterIndex > 0 ? "mt-2 border-t border-ink-100 pt-2" : undefined}>
@@ -112,7 +116,7 @@ export function OutlineRail({ present, active, onSelect, contents = [], onSelect
                 >
                   <span className={"mt-[6px] h-2 w-2 shrink-0 rounded-[3px] " + (isActive ? "bg-primary-600" : "bg-ink-400 group-hover:bg-primary-400")} />
                   <span className="min-w-0">
-                    <span className="block text-[10px] font-bold uppercase tracking-[0.08em]">Chương {chapterNo}</span>
+                    <span className="block text-[10px] font-bold uppercase tracking-[0.08em]">{t("edx.chapterNo", { n: chapterNo })}</span>
                     <span className="mt-0.5 block line-clamp-2 text-[11px] leading-4 text-ink-500">{shortLabel}</span>
                   </span>
                 </button>

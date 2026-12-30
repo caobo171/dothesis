@@ -9,6 +9,7 @@ import {
   groupSkills,
   type Skill,
 } from "@/app/lib/skills";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
 
 /** Square initial-avatar, matching the module chips elsewhere in chat. */
 export function SkillAvatar({ name, size = 34 }: { name: string; size?: number }) {
@@ -48,6 +49,7 @@ export function SkillPicker({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const t = useT();
 
   const { data, isLoading } = useSWR<{ skills: Skill[] }>(
     SKILLS_ENDPOINT,
@@ -109,30 +111,30 @@ export function SkillPicker({
     <div
       ref={ref}
       role="dialog"
-      aria-label="Pick a skill"
+      aria-label={t("chatB.skills.pick")}
       className="absolute bottom-full mb-2 left-0 w-[420px] max-w-[92vw] rounded-2xl border border-ink-200 bg-white shadow-xl overflow-hidden z-30"
     >
       <div className="px-4 pt-3.5 pb-2.5 border-b border-ink-100">
-        <div className="font-bold text-[14.5px] text-ink-900">Pick a skill</div>
+        <div className="font-bold text-[14.5px] text-ink-900">{t("chatB.skills.pick")}</div>
         <div className="text-[12.5px] text-ink-500 mt-0.5">
-          Run one of DoThesis&apos;s specialised passes — still one thread.
+          {t("chatB.skills.intro")}
         </div>
       </div>
 
       <div className="max-h-[46vh] overflow-y-auto py-1">
         {isLoading && (
-          <div className="px-4 py-4 text-[12.5px] text-ink-500">Loading skills…</div>
+          <div className="px-4 py-4 text-[12.5px] text-ink-500">{t("chatB.skills.loading")}</div>
         )}
         {!isLoading && skills.length === 0 && (
           <div className="px-4 py-4 text-[12.5px] text-ink-500">
-            No extra skills available right now.
+            {t("chatB.skills.none")}
           </div>
         )}
 
         {suggested.length > 0 && (
           <>
             <div className="px-4 pt-2 pb-1 text-[10.5px] uppercase tracking-[0.08em] text-ink-400 font-semibold">
-              Suggested for {focusModule}
+              {t("chatB.skills.suggestedFor", { module: focusModule ?? "" })}
             </div>
             {suggested.map((s) => (
               <Row key={s.id} s={s} />
@@ -143,7 +145,7 @@ export function SkillPicker({
         {rest.length > 0 && (
           <>
             <div className="px-4 pt-2 pb-1 text-[10.5px] uppercase tracking-[0.08em] text-ink-400 font-semibold">
-              {suggested.length > 0 ? "All skills" : "Skills"}
+              {suggested.length > 0 ? t("chatB.skills.all") : t("chatB.skills.title")}
             </div>
             {rest.map((s) => (
               <Row key={s.id} s={s} />
@@ -160,7 +162,7 @@ export function SkillPicker({
         }}
         className="w-full text-left px-4 py-2.5 border-t border-ink-100 text-[13px] font-semibold text-ink-600 hover:bg-ink-50"
       >
-        ← Use base DoThesis
+        {t("chatB.skills.useBase")}
       </button>
     </div>
   );

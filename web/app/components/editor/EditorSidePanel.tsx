@@ -5,6 +5,7 @@ import useSWR from "swr";
 import { BookOpen, MessageCircle, ScanSearch, X } from "lucide-react";
 
 import { swrFetcher } from "@/app/lib/api";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
 import { ChatPane } from "@/app/components/chat/ChatPane";
 import type { Thread } from "@/app/components/chat/ThreadsSidebar";
 import { SourcesRail } from "./SourcesRail";
@@ -40,6 +41,7 @@ export function EditorSidePanel({
   claimReview?: ClaimReview | null;
   onOpenClaimReview?: () => void;
 }) {
+  const t = useT();
   const [mode, setMode] = useState<Mode>("sources");
   const [agentPrompt, setAgentPrompt] = useState<{ id: string; text: string } | null>(null);
   const [open, setOpen] = useState(true);
@@ -55,15 +57,15 @@ export function EditorSidePanel({
   if (!open) {
     return (
       <aside className="flex w-12 shrink-0 flex-col items-center gap-2 border-l border-ink-100 bg-[#fbfbfa] py-3">
-        <button type="button" onClick={() => { setOpen(true); setMode("sources"); }} aria-label="Open sources"
+        <button type="button" onClick={() => { setOpen(true); setMode("sources"); }} aria-label={t("edx.sp.openSources")}
           className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-500 transition hover:bg-white hover:text-primary-700">
           <BookOpen className="h-4 w-4" />
         </button>
-        <button type="button" onClick={() => { setOpen(true); setMode("agent"); }} aria-label="Open AI chat"
+        <button type="button" onClick={() => { setOpen(true); setMode("agent"); }} aria-label={t("edx.sp.openChat")}
           className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-500 transition hover:bg-white hover:text-primary-700">
           <MessageCircle className="h-4 w-4" />
         </button>
-        <button type="button" onClick={() => { setOpen(true); setMode("review"); }} aria-label="Open thesis review"
+        <button type="button" onClick={() => { setOpen(true); setMode("review"); }} aria-label={t("edx.sp.openReview")}
           className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-500 transition hover:bg-white hover:text-primary-700">
           <ScanSearch className="h-4 w-4" />
         </button>
@@ -75,15 +77,15 @@ export function EditorSidePanel({
     <aside className="editor-side-panel flex w-[380px] shrink-0 flex-col border-l border-ink-100 bg-white">
       <div className="flex h-12 shrink-0 items-center gap-1 border-b border-ink-100 bg-white px-2">
         <PanelTab active={mode === "sources"} onClick={() => setMode("sources")} icon={<BookOpen className="h-3.5 w-3.5" />}>
-          Sources
+          {t("edx.sp.sources")}
         </PanelTab>
         <PanelTab active={mode === "review"} onClick={() => setMode("review")} icon={<ScanSearch className="h-3.5 w-3.5" />}>
-          Review
+          {t("edx.sp.review")}
         </PanelTab>
         <PanelTab active={mode === "agent"} onClick={() => setMode("agent")} icon={<MessageCircle className="h-3.5 w-3.5" />}>
-          Ask agent
+          {t("edx.sp.askAgent")}
         </PanelTab>
-        <button type="button" onClick={() => setOpen(false)} aria-label="Close side panel"
+        <button type="button" onClick={() => setOpen(false)} aria-label={t("edx.sp.close")}
           className="ml-auto flex h-8 w-8 items-center justify-center rounded-lg text-ink-400 transition hover:bg-ink-100 hover:text-ink-800">
           <X className="h-4 w-4" />
         </button>
@@ -116,25 +118,25 @@ export function EditorSidePanel({
         ) : (
           <div className="flex h-full min-h-0 flex-col">
             <div className="flex shrink-0 items-center gap-2 border-b border-ink-100 bg-[#fbfbfa] px-3 py-2">
-              <span className="text-[11px] font-semibold text-ink-400">THREAD</span>
+              <span className="text-[11px] font-semibold text-ink-400">{t("edx.sp.thread")}</span>
               {activeThreads.length > 0 ? (
                 <Select
                   value={threadId ?? ""}
                   onValueChange={setThreadId}
-                  ariaLabel="Chat thread"
+                  ariaLabel={t("edx.sp.threadAria")}
                   options={activeThreads.map(thread => ({ value: thread.id, label: thread.name }))}
                   size="sm"
                   className="min-w-0 flex-1 [&_button]:h-8 [&_button]:border-ink-200 [&_button]:px-2 [&_button]:text-xs [&_button]:font-medium [&_button]:shadow-none"
                 />
               ) : (
-                <span className="text-xs text-ink-500">No active thread</span>
+                <span className="text-xs text-ink-500">{t("edx.sp.noThread")}</span>
               )}
             </div>
             {threadId ? (
               <div className="min-h-0 flex-1"><ChatPane projectId={projectId} threadId={threadId} compact autoPrompt={agentPrompt} /></div>
             ) : (
               <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-ink-500">
-                Create a project thread to chat with the thesis agent.
+                {t("edx.sp.createThread")}
               </div>
             )}
           </div>

@@ -3,11 +3,21 @@ import { useState } from "react";
 import useSWR, { mutate as globalMutate } from "swr";
 import { apiFetch, swrFetcher } from "../lib/api";
 import { NotReady } from "./not-ready";
+import { useLocale } from "../lib/i18n/LocaleProvider";
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:7100/api/v1";
-const LABELS = { pdf: "PDF", docx: "Microsoft Word", tex: "LaTeX source", md: "Markdown", zip: "Full bundle (ZIP)" };
+const formatLabels = (t) => ({
+  pdf: "PDF",
+  docx: "Microsoft Word",
+  tex: t("app.export.latex"),
+  md: "Markdown",
+  zip: t("app.export.bundle"),
+});
 
 export const ExportTab = ({ paperId }) => {
+  const { t, locale } = useLocale();
+  const dateLocale = locale === "vi" ? "vi-VN" : "en-US";
+  const LABELS = formatLabels(t);
   const key = paperId ? `/papers/${paperId}/exports` : null;
   const { data: exports, error, isLoading } = useSWR(key, swrFetcher);
   const [regenerating, setRegenerating] = useState(false);
@@ -23,19 +33,19 @@ export const ExportTab = ({ paperId }) => {
       setRegenResult(res?.regenerated || []);
       if (key) globalMutate(key);
     } catch (e) {
-      setRegenError(e?.message || "Re-export failed");
+      setRegenError(e?.message || t("app.export.failed"));
     } finally {
       setRegenerating(false);
     }
   }
 
-  if (isLoading) return <div style={{ padding: 32 }}>Loading exports…</div>;
+  if (isLoading) return <div style={{ padding: 32 }}>{t("app.export.loading")}</div>;
   if (error) return <NotReady paperId={paperId} kind="exports" error={error} />;
 
   return (
     <div className="canvas" style={{ padding: 24, maxWidth: 920, margin: "0 auto" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
-        <h2 className="section-title" style={{ margin: 0 }}>Download</h2>
+        <h2 className="section-title" style={{ margin: 0 }}>{t("app.export.download")}</h2>
         <button
           type="button"
           onClick={regenerate}
@@ -51,9 +61,9 @@ export const ExportTab = ({ paperId }) => {
             cursor: regenerating ? "default" : "pointer",
             opacity: regenerating ? 0.7 : 1,
           }}
-          title="Re-run the DOCX/PDF exporters against the existing markdown — useful if a previous run produced broken formatting."
+          title={t("app.export.regenerateTitle")}
         >
-          {regenerating ? "Re-exporting…" : "↻ Re-export from markdown"}
+          {regenerating ? t("app.export.regenerating") : t("app.export.regenerate")}
         </button>
       </div>
 
@@ -63,11 +73,11 @@ export const ExportTab = ({ paperId }) => {
              href={`${BASE}/papers/${paperId}/exports/${e.format}`} target="_blank" rel="noreferrer">
             <div style={{ fontWeight: 700, fontSize: 14 }}>{LABELS[e.format] || e.format.toUpperCase()}</div>
             <div style={{ fontSize: 12, color: "var(--ink-500)", marginTop: 4 }}>
-              {(e.size / 1024).toFixed(0)} KB · {new Date(e.generated_at).toLocaleString()}
+              {(e.size / 1024).toFixed(0)} KB · {new Date(e.generated_at).toLocaleString(dateLocale)}
             </div>
           </a>
         ))}
-        {(!exports || !exports.length) && <div style={{ color: "var(--ink-500)" }}>No exports yet.</div>}
+        {(!exports || !exports.length) && <div style={{ color: "var(--ink-500)" }}>{t("app.export.empty")}</div>}
       </div>
 
       {regenResult && (() => {
@@ -76,10 +86,10 @@ export const ExportTab = ({ paperId }) => {
         const allFailed = okCount === 0 && errCount > 0;
         const allOk = okCount > 0 && errCount === 0;
         const palette = allFailed
-          ? { bg: "var(--stop-bg)", fg: "var(--stop-fg)", label: "Re-export failed" }
+          ? { bg: "var(--stop-bg)", fg: "var(--stop-fg)", label: t("app.export.failed") }
           : allOk
-          ? { bg: "var(--ok-bg)", fg: "var(--ok-fg)", label: "Re-export complete" }
-          : { bg: "var(--pause-bg)", fg: "var(--pause-fg)", label: "Re-export partially succeeded" };
+          ? { bg: "var(--ok-bg)", fg: "var(--ok-fg)", label: t("app.export.complete") }
+          : { bg: "var(--pause-bg)", fg: "var(--pause-fg)", label: t("app.export.partial") };
         return (
           <div style={{ marginTop: 16, padding: 12, background: palette.bg, color: palette.fg, borderRadius: 10, fontSize: 13 }}>
             <div style={{ fontWeight: 700, marginBottom: 4 }}>{palette.label}</div>
@@ -89,7 +99,7 @@ export const ExportTab = ({ paperId }) => {
                 {r.size
                   ? ` — ${(r.size / 1024).toFixed(0)} KB`
                   : r.error
-                  ? ` — failed: ${r.error}`
+                  ? ` — ${t("app.export.itemFailed", { error: r.error })}`
                   : ""}
               </div>
             ))}

@@ -6,7 +6,7 @@ import Link from "next/link";
 import useSWR from "swr";
 
 import { apiFetch } from "@/app/lib/api";
-import { useT } from "@/app/lib/i18n/LocaleProvider";
+import { useLocale } from "@/app/lib/i18n/LocaleProvider";
 import type { MessageKey } from "@/app/lib/i18n/messages/en";
 import {
   deleteRunFiles,
@@ -74,7 +74,8 @@ export default function ToolRuns() {
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const t = useT();
+  const { t, locale } = useLocale();
+  const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
 
   const body = { page, page_size: PAGE_SIZE };
   const { data, isLoading, mutate } = useSWR<RunsResp>(
@@ -167,7 +168,7 @@ export default function ToolRuns() {
                   return (
                     <tr key={r.id} className="hover:bg-ink-50/50">
                       <td className="px-4 py-2 text-ink-500 whitespace-nowrap">
-                        {new Date(r.created_at).toLocaleString()}
+                        {new Date(r.created_at).toLocaleString(numberLocale)}
                       </td>
                       <td className="px-4 py-2 text-ink-900">
                         {key ? t(key) : r.tool}
@@ -238,7 +239,7 @@ export default function ToolRuns() {
                             {r.files_expire_at && (
                               <span className="text-ink-400">
                                 {t("txn.tools.keptUntil", {
-                                  date: new Date(r.files_expire_at).toLocaleDateString(),
+                                  date: new Date(r.files_expire_at).toLocaleDateString(numberLocale),
                                 })}
                               </span>
                             )}
@@ -248,7 +249,7 @@ export default function ToolRuns() {
                       <td className="px-4 py-2 text-right tabular-nums">
                         {r.credits_charged > 0
                           ? <span className="font-semibold text-red-600">
-                              −{r.credits_charged.toLocaleString()}
+                              −{r.credits_charged.toLocaleString(numberLocale)}
                             </span>
                           : <span className="text-ink-400">{t("txn.tools.free")}</span>}
                         {/* Only when the balance couldn't cover it. A student

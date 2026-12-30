@@ -16,6 +16,12 @@
  * does not inflect for number, so its two entries are identical BY DESIGN —
  * that is not a copy-paste slip.
  */
+import { authEn } from "./auth";
+import { editorEn } from "./editor";
+import { chatAEn } from "./chatA";
+import { chatBEn } from "./chatB";
+import { appEn } from "./app";
+
 export const en = {
   // --- /new — analyze-your-thesis composer ---
   // --- Auto Thesis mode ---
@@ -613,6 +619,9 @@ export const en = {
   "txn.reason.paperRun": "Thesis run",
   "txn.reason.purchase": "Top-up",
   "txn.reason.refund": "Refund",
+  "txn.reason.signupBonus": "Welcome credit",
+  "txn.reason.adminGrant": "Credit added by DoThesis",
+  "txn.reason.claimReview": "Claim review",
 
   // Tool names as a STUDENT knows them, not the server's slugs — which is what
   // this list showed until the tools started billing under their own names.
@@ -1042,6 +1051,11 @@ export const en = {
   "admin.blog.published": "Published",
   "admin.blog.scheduled": "Scheduled",
   "admin.blog.search": "Search",
+  ...authEn,
+  ...editorEn,
+  ...chatAEn,
+  ...chatBEn,
+  ...appEn,
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -2,6 +2,7 @@ import { describe, expect, test, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { LocaleProvider } from "../lib/i18n/LocaleProvider";
 import LoginPage from "./page";
 
 const login = vi.fn();
@@ -52,9 +53,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const renderPage = () =>
+  render(
+    <LocaleProvider initialLocale="en" hasCookie>
+      <LoginPage />
+    </LocaleProvider>,
+  );
+
 describe("LoginPage", () => {
   test("renders the form inside the split shell, with the demo beside it", () => {
-    render(<LoginPage />);
+    renderPage();
 
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
@@ -68,7 +76,7 @@ describe("LoginPage", () => {
   test("signs in and follows the post-login destination", async () => {
     const user = userEvent.setup();
     login.mockResolvedValue(undefined);
-    render(<LoginPage />);
+    renderPage();
 
     await user.type(screen.getByLabelText("Email"), "student@example.com");
     await user.type(screen.getByLabelText("Password"), "hunter2hunter2");
@@ -86,7 +94,7 @@ describe("LoginPage", () => {
       body: { detail: { error: { code: "unverified", email: "student@example.com" } } },
     });
     apiFetch.mockResolvedValue({});
-    render(<LoginPage />);
+    renderPage();
 
     await user.type(screen.getByLabelText("Email"), "student@example.com");
     await user.type(screen.getByLabelText("Password"), "hunter2hunter2");
@@ -98,7 +106,7 @@ describe("LoginPage", () => {
     await waitFor(() =>
       expect(apiFetch).toHaveBeenCalledWith("/auth/resend-verification", {
         method: "POST",
-        body: { email: "student@example.com" },
+        body: { email: "student@example.com", locale: "en" },
       }),
     );
     expect(await screen.findByText("Sent. Check your inbox.")).toBeInTheDocument();
@@ -109,7 +117,7 @@ describe("LoginPage", () => {
     login.mockRejectedValue({
       body: { detail: { error: { code: "use_google" } } },
     });
-    render(<LoginPage />);
+    renderPage();
 
     await user.type(screen.getByLabelText("Email"), "student@example.com");
     await user.type(screen.getByLabelText("Password"), "hunter2hunter2");

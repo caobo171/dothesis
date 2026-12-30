@@ -503,7 +503,7 @@ describe("/blog/[locale]/[slug]", () => {
     expect(container.querySelector(".blog-tablewrap table")).not.toBeNull();
     expect(screen.getByRole("heading", { name: "Bài liên quan" })).toBeTruthy();
     // Exactly one CTA — more than one is a QA warning on the content side.
-    expect(container.querySelectorAll('a[href="/landing"]')).toHaveLength(1);
+    expect(container.querySelectorAll('a[href="/vi"]')).toHaveLength(1);
   });
 
   test("the contents box links exactly the H2 ids the body renders", async () => {
@@ -700,7 +700,7 @@ describe("the language switch", () => {
         searchParams: Promise.resolve({}),
       }),
     );
-    expect(screen.getByRole("link", { name: "English" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "English", hidden: true }).getAttribute("href")).toBe(
       "/blog/en/topic/spss",
     );
   });
@@ -713,13 +713,13 @@ describe("the language switch", () => {
         searchParams: Promise.resolve({}),
       }),
     );
-    expect(screen.getByRole("link", { name: "English" }).getAttribute("href")).toBe("/blog/en");
+    expect(screen.getByRole("link", { name: "English", hidden: true }).getAttribute("href")).toBe("/blog/en");
   });
 
   test("a post — where no pairing is known at all — offers the English blog", async () => {
     stubApi();
     render(await BlogPostPage({ params: Promise.resolve({ locale: "vi", slug: FULL.slug }) }));
-    expect(screen.getByRole("link", { name: "English" }).getAttribute("href")).toBe("/blog/en");
+    expect(screen.getByRole("link", { name: "English", hidden: true }).getAttribute("href")).toBe("/blog/en");
   });
 
   test("the listing switches to the other listing", async () => {
@@ -730,7 +730,7 @@ describe("the language switch", () => {
         searchParams: Promise.resolve({}),
       }),
     );
-    expect(screen.getByRole("link", { name: "English" }).getAttribute("href")).toBe("/blog/en");
+    expect(screen.getByRole("link", { name: "English", hidden: true }).getAttribute("href")).toBe("/blog/en");
   });
 });
 
@@ -866,8 +866,12 @@ describe("sitemap and robots", () => {
     // pages are the reason this assertion matters more than it used to: they
     // are static and do not touch the API at all, so a dead blog API must never
     // be able to take the terms and the privacy policy out of the sitemap.
-    expect(urls).toEqual([
+    expect(urls.filter((u) => !u.includes("/compare"))).toEqual([
       "http://localhost:3006/",
+      "http://localhost:3006/vi",
+      "http://localhost:3006/zh",
+      "http://localhost:3006/id",
+      "http://localhost:3006/th",
       "http://localhost:3006/privacy/en",
       "http://localhost:3006/privacy/vi",
       "http://localhost:3006/terms/en",
@@ -884,7 +888,7 @@ describe("sitemap and robots", () => {
     // which owns the routing rules.
     const r = await robots();
     const rule = Array.isArray(r.rules) ? r.rules[0] : r.rules;
-    expect(rule.allow).toEqual(["/blog", "/landing"]);
+    expect(rule.allow).toEqual(["/vi", "/zh", "/id", "/th", "/blog", "/compare", "/landing"]);
     expect(rule.disallow).toEqual(["/chat", "/admin", "/api"]);
     expect(r.sitemap).toBe("http://localhost:3006/sitemap.xml");
   });

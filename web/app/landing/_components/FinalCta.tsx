@@ -1,20 +1,15 @@
 /** Closing CTA on the dark block, with the three headline numbers. */
-import { Button } from "./ds";
-import { CTA_HREF, CTA_PRIMARY, IconArrow } from "./shared";
+"use client";
 
-const STATS: Array<[string, string]> = [
-  // Was "19 specialized agents" — that count is no longer accurate. The lead
-  // promise is the flagship instead: one prompt to a full thesis.
-  ["1", "prompt to a full thesis"],
-  ["5", "modules, one thread"],
-  // Was "100% citations verified". The page disproved it in two other places:
-  // the citation tool says "a fuzzy hit is evidence, not proof", and a search
-  // result is accepted on a DOI *or* a URL. What IS absolute is the stripper —
-  // every composed chapter is filtered against the project's reference list.
-  ["0", "citations we can't trace"],
-];
+import { useLandingCopy, useLandingLocale } from "../_lib/locale";
+import { signupHref } from "../_lib/paths";
+import { Button } from "./ds";
+import { IconArrow } from "./shared";
 
 export function FinalCta() {
+  const locale = useLandingLocale();
+  const copy = useLandingCopy();
+  const c = copy.final;
   return (
     <section
       id="start"
@@ -60,7 +55,7 @@ export function FinalCta() {
           className="lp-display"
           style={{ fontSize: "clamp(32px,4vw,48px)", color: "#fff" }}
         >
-          Start your thesis today.
+          {c.title}
         </h2>
         <p
           className="lp-lead"
@@ -71,18 +66,17 @@ export function FinalCta() {
             marginInline: "auto",
           }}
         >
-          Draft with conviction — one thread, real sources, every claim traced. Never
-          look back at the blank page.
+          {c.lead}
         </p>
         <div style={{ marginTop: 34 }}>
           <Button
             as="a"
-            href={CTA_HREF}
+            href={signupHref(locale)}
             pill
             size="lg"
             iconAfter={<IconArrow />}
           >
-            {CTA_PRIMARY}
+            {copy.cta}
           </Button>
         </div>
         <p
@@ -92,10 +86,7 @@ export function FinalCta() {
             color: "rgba(255,255,255,0.45)",
           }}
         >
-          {/* "cancel anytime" is subscription language, and both the FAQ and the
-              comparison table say the opposite — credits, not a subscription.
-              There is nothing to cancel, which is the better promise anyway. */}
-          Free credits to start · no card required · nothing to cancel
+          {c.fine}
         </p>
         {/* the nav's "Pricing" link lands here — credits are the pricing story */}
         <div
@@ -108,7 +99,7 @@ export function FinalCta() {
             flexWrap: "wrap",
           }}
         >
-          {STATS.map(([value, label]) => (
+          {c.stats.map(([value, label]) => (
             <div key={label}>
               <div
                 className="lp-serif lp-tnum"

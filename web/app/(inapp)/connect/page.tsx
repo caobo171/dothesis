@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 
+import { rich } from "@/app/components/common/rich";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+
 /**
  * MCP connector setup — Claude and ChatGPT.
  *
@@ -49,6 +52,7 @@ function useMcpUrl(): string {
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
+  const t = useT();
   return (
     <div className="flex flex-col gap-1">
       <span className="text-[11.5px] font-semibold text-ink-500">{label}</span>
@@ -61,11 +65,11 @@ function CopyRow({ label, value }: { label: string; value: string }) {
             setCopied(true);
             setTimeout(() => setCopied(false), 1400);
           }}
-          aria-label={`Copy ${label}`}
+          aria-label={t("app.connect.copyAria", { label })}
           className="shrink-0 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-ink-600 hover:bg-ink-200"
         >
           {copied ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
-          {copied ? "Copied" : "Copy"}
+          {copied ? t("app.connect.copied") : t("app.connect.copy")}
         </button>
       </div>
     </div>
@@ -88,16 +92,16 @@ type Tab = "claude" | "chatgpt";
 export default function McpSetupPage() {
   const [tab, setTab] = useState<Tab>("claude");
   const MCP_URL = useMcpUrl();
+  const t = useT();
 
   return (
     <div className="max-w-3xl mx-auto py-8 px-4 flex flex-col gap-6">
       <div>
         <h1 className="m-0 text-[24px] font-extrabold font-serif tracking-tight text-ink-900">
-          Connect DoThesis to your AI
+          {t("app.connect.title")}
         </h1>
         <p className="mt-1.5 text-[14px] text-ink-500">
-          Add DoThesis as an MCP connector and use its tools directly inside
-          Claude or ChatGPT — starting with <strong>humanize</strong>.
+          {rich(t("app.connect.intro"), { humanize: <strong>humanize</strong> })}
         </p>
       </div>
 
@@ -106,37 +110,36 @@ export default function McpSetupPage() {
           signs each person in as themselves. What remains worth saying is what
           the user is agreeing to when they click Allow. */}
       <div className="rounded-xl border border-ink-200 bg-ink-50 px-4 py-3">
-        <div className="text-[13px] font-bold text-ink-900">You sign in as yourself</div>
+        <div className="text-[13px] font-bold text-ink-900">{t("app.connect.signInTitle")}</div>
         <p className="mt-1 text-[12.5px] text-ink-600 m-0 leading-relaxed">
-          Adding the connector opens a DoThesis consent screen. Approving it lets
-          your AI client call <strong>humanize</strong> on your behalf and spend
-          credits from <strong>your</strong> account — nobody else&apos;s. Access
-          expires hourly and renews silently; remove the connector in your AI
-          client to end it.
+          {rich(t("app.connect.signInBody"), {
+            humanize: <strong>humanize</strong>,
+            your: <strong>{t("app.connect.signInYour")}</strong>,
+          })}
         </p>
       </div>
 
       <div className="flex flex-col gap-3">
-        <CopyRow label="Server URL" value={MCP_URL} />
+        <CopyRow label={t("app.connect.serverUrl")} value={MCP_URL} />
         <div className="flex gap-6 text-[12.5px] text-ink-600">
-          <span><strong className="text-ink-800">Transport:</strong> Streamable HTTP</span>
-          <span><strong className="text-ink-800">Tools:</strong> humanize</span>
+          <span><strong className="text-ink-800">{t("app.connect.transport")}</strong> Streamable HTTP</span>
+          <span><strong className="text-ink-800">{t("app.connect.tools")}</strong> humanize</span>
         </div>
       </div>
 
       <div className="flex gap-1 border-b border-ink-200">
-        {(["claude", "chatgpt"] as Tab[]).map((t) => (
+        {(["claude", "chatgpt"] as Tab[]).map((id) => (
           <button
-            key={t}
+            key={id}
             type="button"
-            onClick={() => setTab(t)}
+            onClick={() => setTab(id)}
             className={`px-4 py-2 text-[13.5px] font-semibold border-b-2 -mb-px transition-colors ${
-              tab === t
+              tab === id
                 ? "border-primary-600 text-primary-700"
                 : "border-transparent text-ink-500 hover:text-ink-800"
             }`}
           >
-            {t === "claude" ? "Claude" : "ChatGPT"}
+            {id === "claude" ? "Claude" : "ChatGPT"}
           </button>
         ))}
       </div>
@@ -144,63 +147,54 @@ export default function McpSetupPage() {
       {tab === "claude" ? (
         <ol className="flex flex-col gap-3.5 m-0 p-0 list-none">
           <Step n={1}>
-            Open <strong>claude.ai</strong> → <strong>Settings</strong> →{" "}
-            <strong>Connectors</strong>. (Claude Desktop has the same section
-            under Settings.)
+            {rich(t("app.connect.claude1"), {
+              claude: <strong>claude.ai</strong>,
+              settings: <strong>Settings</strong>,
+              connectors: <strong>Connectors</strong>,
+            })}
           </Step>
           <Step n={2}>
-            Choose <strong>Add custom connector</strong> and paste the Server URL
-            above.
+            {rich(t("app.connect.claude2"), { add: <strong>Add custom connector</strong> })}
           </Step>
-          <Step n={3}>
-            Claude opens a DoThesis sign-in and consent screen. Approve it — if
-            you aren&apos;t signed in yet, you&apos;ll log in first and come
-            straight back.
-          </Step>
+          <Step n={3}>{t("app.connect.claude3")}</Step>
           <Step n={4}>
-            Save, then start a new chat. DoThesis appears in the tool menu and{" "}
-            <code className="text-[12px] bg-ink-100 rounded px-1 py-0.5">humanize</code>{" "}
-            becomes callable.
+            {rich(t("app.connect.claude4"), {
+              tool: <code className="text-[12px] bg-ink-100 rounded px-1 py-0.5">humanize</code>,
+            })}
           </Step>
-          <Step n={5}>
-            Ask it to re-voice a passage. The first run asks for ~150 words you
-            wrote yourself — that&apos;s the style anchor, and it&apos;s only
-            asked once.
-          </Step>
+          <Step n={5}>{t("app.connect.claude5")}</Step>
         </ol>
       ) : (
         <ol className="flex flex-col gap-3.5 m-0 p-0 list-none">
           <Step n={1}>
-            MCP connectors in ChatGPT need <strong>developer mode</strong>, and
-            availability depends on your plan — check{" "}
-            <strong>Settings → Connectors</strong> first. If you don&apos;t see
-            it, your account can&apos;t add custom MCP servers yet.
+            {rich(t("app.connect.gpt1"), {
+              devMode: <strong>developer mode</strong>,
+              path: <strong>Settings → Connectors</strong>,
+            })}
           </Step>
           <Step n={2}>
-            In <strong>Settings → Connectors → Advanced</strong>, enable
-            developer mode, then <strong>Create</strong> a connector.
+            {rich(t("app.connect.gpt2"), {
+              path: <strong>Settings → Connectors → Advanced</strong>,
+              create: <strong>Create</strong>,
+            })}
           </Step>
           <Step n={3}>
-            Paste the Server URL above and choose the{" "}
-            <strong>Streamable HTTP</strong> transport with{" "}
-            <strong>OAuth</strong> authentication. ChatGPT registers itself and
-            sends you to the same DoThesis consent screen.
+            {rich(t("app.connect.gpt3"), {
+              transport: <strong>Streamable HTTP</strong>,
+              oauth: <strong>OAuth</strong>,
+            })}
           </Step>
-          <Step n={4}>
-            Enable the connector in a chat&apos;s tools list, then ask it to
-            humanize a passage.
-          </Step>
+          <Step n={4}>{t("app.connect.gpt4")}</Step>
         </ol>
       )}
 
       <div className="rounded-xl border border-ink-200 bg-white p-4">
-        <div className="text-[13px] font-bold text-ink-900">What humanize does — and doesn&apos;t</div>
+        <div className="text-[13px] font-bold text-ink-900">{t("app.connect.whatTitle")}</div>
         <p className="mt-1.5 text-[12.5px] text-ink-600 m-0 leading-relaxed">
-          It reduces the AI-detection &quot;smell&quot; of prose you already
-          wrote, freezing every number, table reference, term and citation — a
-          rewrite that moves one is discarded and the original returned. It is{" "}
-          <strong>not</strong> a plagiarism or similarity tool, and it does{" "}
-          <strong>not</strong> guarantee passing any specific detector.
+          {rich(t("app.connect.whatBody"), {
+            not1: <strong>{t("app.connect.not1")}</strong>,
+            not2: <strong>{t("app.connect.not2")}</strong>,
+          })}
         </p>
         <a
           href="https://modelcontextprotocol.io/docs/develop/connect-local-servers"
@@ -208,7 +202,7 @@ export default function McpSetupPage() {
           rel="noreferrer"
           className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-primary-700 hover:underline"
         >
-          MCP documentation <ExternalLink className="w-3.5 h-3.5" />
+          {t("app.connect.docs")} <ExternalLink className="w-3.5 h-3.5" />
         </a>
       </div>
     </div>

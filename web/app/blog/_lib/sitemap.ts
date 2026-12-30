@@ -8,6 +8,7 @@
 import type { MetadataRoute } from "next";
 
 import { LOCALES } from "../../lib/i18n/locale";
+import { LANDING_PATHS } from "../../lib/i18n/path-locale";
 import type { BlogCategory, SitemapEntry } from "./api";
 import { SITE_ORIGIN, blogPath, categoryPath, postPath } from "./site";
 import { COMPETITORS } from "../../compare/_lib/competitors";
@@ -43,6 +44,12 @@ export function buildBlogSitemap(input: {
       changeFrequency: "monthly",
       priority: 1,
     },
+    ...LANDING_PATHS.map((path) => ({
+      url: `${SITE_ORIGIN}${path}`,
+      lastModified: now,
+      changeFrequency: "monthly" as const,
+      priority: 1,
+    })),
   ];
 
   rows.push({

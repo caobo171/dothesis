@@ -14,7 +14,7 @@ def _client():
 
 def test_signup_creates_user_without_session_and_sends_email():
     sent = {}
-    def fake_send(to, template, vars, subject):
+    def fake_send(to, template, vars, subject, locale="en"):
         sent["to"] = to
         sent["template"] = template
         sent["vars"] = vars
@@ -75,3 +75,19 @@ def test_signup_rejects_bad_username():
         r = c.post("/api/v1/auth/signup",
                    json={"username": "a b", "email": "x@e.com", "password": "supersecret"})
     assert r.status_code == 422
+
+
+@pytest.mark.parametrize("extra, subject, heading", [
+    ({"locale": "vi"}, "Xác nhận email DoThesis của bạn", "Xác nhận email của bạn"),
+    ({}, "Confirm your DoThesis email", "Confirm your email"),
+    ({"locale": "fr"}, "Confirm your DoThesis email", "Confirm your email"),
+])
+def test_signup_email_follows_locale(extra, subject, heading):
+    with patch("app.mail.send_html", return_value=True) as send:
+        r = _client().post("/api/v1/auth/signup",
+                           json={"username": "alice123", "email": "alice@e.com",
+                                 "password": "supersecret", **extra})
+    assert r.status_code == 201, r.text
+    _, sent_subject, html = send.call_args.args
+    assert sent_subject == subject
+    assert heading in html

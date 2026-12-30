@@ -1,10 +1,15 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { ImportSummary } from "./ImportSummary";
+import { LocaleProvider } from "../../lib/i18n/LocaleProvider";
+
+const en = ({ children }: { children: React.ReactNode }) => (
+  <LocaleProvider initialLocale="en" hasCookie>{children}</LocaleProvider>
+);
 
 describe("ImportSummary", () => {
   test("shows imported modules, current focus, and next step", () => {
-    render(<ImportSummary imported={["M1", "M3"]} focus="M2" />);
+    render(<ImportSummary imported={["M1", "M3"]} focus="M2" />, { wrapper: en });
     const region = screen.getByRole("region", { name: /import summary/i });
     const text = region.textContent ?? "";
     // imported modules named
@@ -17,19 +22,18 @@ describe("ImportSummary", () => {
 
   test("surfaces ambiguous files the import couldn't place", () => {
     render(
-      <ImportSummary imported={["M1"]} focus="M2" ambiguous={["data.sav"]} />,
-    );
+      <ImportSummary imported={["M1"]} focus="M2" ambiguous={["data.sav"]} />, { wrapper: en });
     expect(screen.getByText(/data\.sav/)).toBeTruthy();
   });
 
   test("empty import degrades gracefully", () => {
-    render(<ImportSummary imported={[]} focus="M1" />);
+    render(<ImportSummary imported={[]} focus="M1" />, { wrapper: en });
     expect(screen.getByText(/nothing to import/i)).toBeTruthy();
   });
 
   test("continue CTA fires", () => {
     const onContinue = vi.fn();
-    render(<ImportSummary imported={["M1"]} focus="M2" onContinue={onContinue} />);
+    render(<ImportSummary imported={["M1"]} focus="M2" onContinue={onContinue} />, { wrapper: en });
     fireEvent.click(screen.getByRole("button", { name: /continue/i }));
     expect(onContinue).toHaveBeenCalled();
   });
@@ -40,8 +44,7 @@ describe("ImportSummary", () => {
     // early click silently drops them.
     const onContinue = vi.fn();
     render(
-      <ImportSummary imported={["M1"]} focus="M2" onContinue={onContinue} reconstructing />,
-    );
+      <ImportSummary imported={["M1"]} focus="M2" onContinue={onContinue} reconstructing />, { wrapper: en });
     const btn = screen.getByRole("button");
     expect(btn).toBeDisabled();
     expect(btn.getAttribute("aria-busy")).toBe("true");
@@ -53,8 +56,7 @@ describe("ImportSummary", () => {
   test("Continue is enabled once reconstruction finishes", () => {
     const onContinue = vi.fn();
     render(
-      <ImportSummary imported={["M1"]} focus="M2" onContinue={onContinue} reconstructing={false} />,
-    );
+      <ImportSummary imported={["M1"]} focus="M2" onContinue={onContinue} reconstructing={false} />, { wrapper: en });
     const btn = screen.getByRole("button");
     expect(btn).not.toBeDisabled();
     expect(btn.textContent).toMatch(/Continue to Literature/);
@@ -67,8 +69,7 @@ describe("ImportSummary", () => {
     // them — here to M4, the analysis the student actually imported. Naming
     // them is what stops "You're at M4" reading as if we skipped M1-M3.
     render(
-      <ImportSummary imported={["M4"]} focus="M4" reconstructed={["M1", "M2", "M3"]} />,
-    );
+      <ImportSummary imported={["M4"]} focus="M4" reconstructed={["M1", "M2", "M3"]} />, { wrapper: en });
     const text = screen.getByRole("region", { name: /import summary/i }).textContent ?? "";
     expect(text).toMatch(/Reconstructed:/);
     expect(text).toMatch(/M1 \(Topic\)/);
@@ -78,7 +79,7 @@ describe("ImportSummary", () => {
   });
 
   test("says nothing about reconstructions when there are none", () => {
-    render(<ImportSummary imported={["M4"]} focus="M1" />);
+    render(<ImportSummary imported={["M4"]} focus="M1" />, { wrapper: en });
     const text = screen.getByRole("region", { name: /import summary/i }).textContent ?? "";
     expect(text).not.toMatch(/Reconstructed:/);
   });

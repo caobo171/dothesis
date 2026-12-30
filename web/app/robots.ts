@@ -3,6 +3,7 @@ import type { MetadataRoute } from "next";
 
 import { SITE_ORIGIN } from "./blog/_lib/site";
 import { hostFromHeader, isAppHost } from "./lib/hosts";
+import { LANDING_PATHS } from "./lib/i18n/path-locale";
 
 /**
  * robots.txt (spec §10), answered per hostname.
@@ -29,7 +30,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     rules: [
       {
         userAgent: "*",
-        allow: ["/blog", "/compare", "/landing"],
+        allow: [...LANDING_PATHS, "/blog", "/compare", "/landing"],
         disallow: ["/chat", "/admin", "/api"],
       },
     ],

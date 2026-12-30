@@ -14,7 +14,7 @@ import {
   legalPath,
   mailto,
 } from "../../legal/_lib/site";
-import { LOCALES, type Locale, isLocale } from "../../lib/i18n/locale";
+import { type Locale, isLocale } from "../../lib/i18n/locale";
 
 /**
  * The privacy policy, in both editions.
@@ -27,11 +27,10 @@ import { LOCALES, type Locale, isLocale } from "../../lib/i18n/locale";
  * `api/app/analytics.py`. A policy listing a subprocessor we do not use is as
  * wrong as one omitting a subprocessor we do.
  */
-export const dynamic = "force-static";
 
-export function generateStaticParams() {
-  return LOCALES.map((locale) => ({ locale }));
-}
+// Rendered per request, not prerendered: the root layout reads the page language
+// from a request header, and a static render has none, so the English edition
+// was served as `<html lang="vi">`.
 
 const COPY: Record<Locale, { title: string; meta: (d: string) => string; lede: string; sections: Section[] }> = {
   en: {

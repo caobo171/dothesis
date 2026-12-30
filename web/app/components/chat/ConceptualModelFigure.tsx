@@ -2,6 +2,7 @@
 
 import { conceptualModelSvg, type ModelEdge, type ModelNode }
   from "./conceptualModelLayout";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
 
 /**
  * The research model, drawn the way the exported thesis draws it.
@@ -18,7 +19,8 @@ import { conceptualModelSvg, type ModelEdge, type ModelNode }
 export function ConceptualModelFigure(
   { nodes, edges }: { nodes: ModelNode[]; edges: ModelEdge[] },
 ) {
-  const svg = conceptualModelSvg(nodes ?? [], edges ?? []);
+  const t = useT();
+  const svg = conceptualModelSvg(nodes ?? [], edges ?? [], t("chatA.diagram.modelAria"));
   if (!svg) return null;
   // Our own markup, built from escaped labels — no caller-supplied HTML.
   return (

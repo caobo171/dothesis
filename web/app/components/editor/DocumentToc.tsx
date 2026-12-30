@@ -1,6 +1,7 @@
 "use client";
 
 import { ListTree } from "lucide-react";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
 import { CHAPTER_ORDER, type ChapterName } from "./OutlineRail";
 
 
@@ -21,21 +22,22 @@ export function DocumentToc({
   onSelect: (chapter: ChapterName, index: number) => void;
   onSelectChapter: (chapter: ChapterName) => void;
 }) {
+  const t = useT();
   return (
-    <section className="document-toc" data-testid="document-toc" aria-label="Mục lục tài liệu">
-      <div className="document-toc-kicker"><ListTree className="h-3.5 w-3.5" /> Document contents</div>
-      <h1>{title || "Luận văn"}</h1>
-      <h2>Mục lục</h2>
+    <section className="document-toc" data-testid="document-toc" aria-label={t("edx.toc.aria")}>
+      <div className="document-toc-kicker"><ListTree className="h-3.5 w-3.5" /> {t("edx.toc.kicker")}</div>
+      <h1>{title || t("edx.thesisTitle")}</h1>
+      <h2>{t("edx.toc.heading")}</h2>
       <ol>
         {CHAPTER_ORDER.map((chapter, chapterIndex) => {
           const chapterItems = items.filter(item => item.chapter === chapter.name);
           if (chapterItems.length === 0) return null;
           const baseLevel = Math.min(...chapterItems.map(item => item.level));
-          const shortLabel = chapter.label.replace(/^Ch \d+ - /, "");
+          const shortLabel = t(chapter.labelKey);
           return (
             <li key={chapter.name} className="document-toc-chapter">
               <button type="button" onClick={() => onSelectChapter(chapter.name)} title={shortLabel}>
-                <span>Chương {chapterIndex + 1} · {shortLabel}</span>
+                <span>{t("edx.chapterNoTitle", { n: chapterIndex + 1, title: shortLabel })}</span>
                 <span className="document-toc-leader" aria-hidden />
               </button>
               <ol>

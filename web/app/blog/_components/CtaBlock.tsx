@@ -1,9 +1,11 @@
 import Link from "next/link";
 
+import { landingPath } from "../../landing/_lib/paths";
+
 /**
  * The one CTA a post is allowed (spec §13: more than one is a QA warning).
  *
- * It points at /landing rather than /signup: a reader who arrived from a
+ * It points at the landing page rather than /signup: a reader who arrived from a
  * search for "cronbach alpha bao nhiêu là đạt" has no idea what DoThesis is,
  * and a signup form is a worse answer to that than the page that explains it.
  */
@@ -32,7 +34,7 @@ export function CtaBlock({ locale, note }: { locale: string; note?: string }) {
       <div className="blog-cta__title">{copy.title}</div>
       <p className="blog-cta__body">{note || copy.body}</p>
       <div className="blog-cta__action">
-        <Link href="/landing" className="ds-btn ds-btn--default ds-btn--pill ds-btn--sm">
+        <Link href={landingPath(locale === "vi" ? "vi" : "en")} className="ds-btn ds-btn--default ds-btn--pill ds-btn--sm">
           {copy.action}
         </Link>
       </div>

@@ -320,7 +320,7 @@ export function ChatInput({
                 type="button"
                 onClick={() => setSkill(null)}
                 className="px-2 py-1 rounded-md text-[11px] font-semibold text-primary-700 hover:bg-primary-100 transition-colors"
-                aria-label="Clear skill"
+                aria-label={t("chatA.input.clearSkill")}
               >
                 ✕ {t("chat.composer.clearSkill")}
               </button>
@@ -489,6 +489,7 @@ function AttachmentChip({
   attachment: Attachment;
   onRemove: () => void;
 }) {
+  const t = useT();
   const ext = extOf(attachment.name);
   return (
     <div
@@ -506,14 +507,14 @@ function AttachmentChip({
         </div>
         <div className="text-[11px] text-ink-500">
           {formatBytes(attachment.size)}
-          {attachment.state === "uploading" && <> · Uploading…</>}
-          {attachment.state === "error" && <span className="text-red-700"> · Upload failed</span>}
+          {attachment.state === "uploading" && <> · {t("chatA.input.uploading")}</>}
+          {attachment.state === "error" && <span className="text-red-700"> · {t("chatA.input.uploadFailed")}</span>}
         </div>
       </div>
       <button
         type="button"
         onClick={onRemove}
-        aria-label={`Remove ${attachment.name}`}
+        aria-label={t("chatA.input.remove", { name: attachment.name })}
         className="w-6 h-6 rounded-full text-ink-400 hover:bg-ink-200 hover:text-ink-700 inline-flex items-center justify-center transition-colors shrink-0"
       >
         <X className="w-3.5 h-3.5" />

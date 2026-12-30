@@ -115,7 +115,7 @@ export function relativeTime(iso: string, t: (k: MessageKey, p?: Record<string, 
   const d = Math.floor(h / 24);
   if (d < 7) return t("time.days", { n: d });
   const w = Math.floor(d / 7);
-  return w < 5 ? t("time.weeks", { n: w }) : new Date(iso).toLocaleDateString();
+  return w < 5 ? t("time.weeks", { n: w }) : new Date(iso).toLocaleDateString(t("chatA.dateLocale"));
 }
 
 // Returns a KEY, not a sentence. The old version concatenated an English
@@ -144,7 +144,7 @@ export function HomeDashboard() {
   // /projects is ordered updated_at desc, so [0] is "where you left off".
   const current = projects?.[0];
   const firstName =
-    me.data?.username || me.data?.email?.split("@")[0] || "there";
+    me.data?.username || me.data?.email?.split("@")[0] || t("chatA.home.there");
 
   // No own padding: the (inapp) shell already wraps pages in a padded
   // max-w-7xl container (SidebarLayout non-fullBleed branch).
@@ -455,7 +455,7 @@ function ProjectCard({ p }: { p: Project }) {
           return (
             <span
               key={m.id}
-              title={`${m.id} · ${t(m.labelKey)} · ${s.replace("_", " ")}`}
+              title={`${m.id} · ${t(m.labelKey)} · ${t(`chatA.status.${s}`)}`}
               className={`flex-1 px-1 py-1.5 rounded-lg text-center text-[11px] font-bold font-serif inline-flex items-center justify-center gap-1 ${SEGMENT_STYLE[s]}`}
             >
               {m.id}
@@ -573,10 +573,10 @@ function ProTip() {
       </div>
       <div className="flex gap-2 mt-3 flex-wrap">
         <span className="inline-flex items-center px-3 py-1.5 rounded-full text-[13px] font-medium bg-white text-ink-700 border border-ink-200">
-          “What is gap G2?”
+          “{t("chatA.home.tipGap")}”
         </span>
         <span className="inline-flex items-center px-3 py-1.5 rounded-full text-[13px] font-medium bg-white text-ink-700 border border-ink-200">
-          “Edit hypothesis H1”
+          “{t("chatA.home.tipEdit")}”
         </span>
       </div>
     </div>

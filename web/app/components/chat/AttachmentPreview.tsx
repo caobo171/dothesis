@@ -10,7 +10,7 @@ import type { AttachmentChipMeta } from "./widgets/types";
 
 type Tab = "document" | "text";
 
-function polishDocxPreview(root: HTMLElement) {
+function polishDocxPreview(root: HTMLElement, checkboxLabel: string) {
   // Word questionnaires commonly store an empty checkbox as a font glyph.
   // Its weight and baseline vary wildly across platforms, so replace only the
   // preview DOM with a stable CSS-drawn control; the uploaded file is untouched.
@@ -27,7 +27,7 @@ function polishDocxPreview(root: HTMLElement) {
         box.className = "docx-checkbox";
         box.setAttribute("role", "checkbox");
         box.setAttribute("aria-checked", "false");
-        box.setAttribute("aria-label", "Unchecked option");
+        box.setAttribute("aria-label", checkboxLabel);
         fragment.appendChild(box);
       } else if (part) {
         fragment.appendChild(document.createTextNode(part));
@@ -170,7 +170,7 @@ function DocumentView({ meta, load }: { meta: AttachmentChipMeta; load: () => Pr
           breakPages: true,
           experimental: true,     // needed for some table/border cases
         });
-        polishDocxPreview(host.current);
+        polishDocxPreview(host.current, t("chatA.preview.unchecked"));
         stopFit = fitDocxToWidth(host.current);
         if (alive) setBusy(false);
       } catch {

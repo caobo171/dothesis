@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Icon } from "./icons";
+import { useT } from "../lib/i18n/LocaleProvider";
 
 /**
  * Shared banner used by Draft / Citations / Export tabs while the job is still running
@@ -9,15 +10,16 @@ import { Icon } from "./icons";
  * `kind` is "draft" | "citations" | "exports".
  */
 export const NotReady = ({ paperId, kind = "draft", error }) => {
+  const t = useT();
   const titles = {
-    draft:     "Draft not ready yet",
-    citations: "Citations not ready yet",
-    exports:   "Exports not ready yet",
+    draft:     t("app.notReady.draftTitle"),
+    citations: t("app.notReady.citationsTitle"),
+    exports:   t("app.notReady.exportsTitle"),
   };
   const subtitles = {
-    draft:     "Your thesis is still being generated. The full text will appear here when all six phases finish.",
-    citations: "The verified bibliography appears here once the engine finishes citation verification.",
-    exports:   "PDF, DOCX, LaTeX and Markdown will appear here as soon as the engine finishes the Export phase.",
+    draft:     t("app.notReady.draftBody"),
+    citations: t("app.notReady.citationsBody"),
+    exports:   t("app.notReady.exportsBody"),
   };
 
   // If the API returned anything other than 409, show the raw message — that's a real error.
@@ -35,14 +37,14 @@ export const NotReady = ({ paperId, kind = "draft", error }) => {
         </div>
         <div style={{ flex: 1 }}>
           <div style={{ fontWeight: 700, fontSize: 16, color: "var(--ink-900)" }}>
-            {realError ? "Something went wrong" : titles[kind]}
+            {realError ? t("app.notReady.error") : titles[kind]}
           </div>
           <div style={{ fontSize: 13, color: "var(--ink-500)", marginTop: 6, lineHeight: 1.5 }}>
             {realError ? error.message : subtitles[kind]}
           </div>
           {!realError && (
             <Link href={`/paper/${paperId}?tab=run`} className="btn btn-primary btn-sm" style={{ marginTop: 14 }}>
-              <Icon name="pipeline" size={13} /> Watch live progress
+              <Icon name="pipeline" size={13} /> {t("app.notReady.watch")}
             </Link>
           )}
         </div>

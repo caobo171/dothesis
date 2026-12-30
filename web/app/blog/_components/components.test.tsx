@@ -141,7 +141,7 @@ describe("CtaBlock", () => {
     const { container } = render(<CtaBlock locale="vi" />);
     const links = container.querySelectorAll("a");
     expect(links).toHaveLength(1);
-    expect(links[0].getAttribute("href")).toBe("/landing");
+    expect(links[0].getAttribute("href")).toBe("/vi");
   });
 });
 
@@ -185,7 +185,7 @@ describe("BlogShell", () => {
         <p>bài viết</p>
       </BlogShell>,
     );
-    const link = screen.getByRole("link", { name: "English" });
+    const link = screen.getByRole("link", { name: "English", hidden: true });
     // No counterpart passed, so it goes to the English blog root rather than
     // guessing a slug that would 404.
     expect(link.getAttribute("href")).toBe("/blog/en");
@@ -199,7 +199,7 @@ describe("BlogShell", () => {
         <p>a post</p>
       </BlogShell>,
     );
-    expect(screen.getByRole("link", { name: "Tiếng Việt" }).getAttribute("href")).toBe("/blog/vi");
+    expect(screen.getByRole("link", { name: "Tiếng Việt", hidden: true }).getAttribute("href")).toBe("/blog/vi");
   });
 
   test("uses the counterpart page when the caller has verified one", () => {
@@ -208,7 +208,7 @@ describe("BlogShell", () => {
         <p>bài viết</p>
       </BlogShell>,
     );
-    expect(screen.getByRole("link", { name: "English" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "English", hidden: true }).getAttribute("href")).toBe(
       "/blog/en/topic/spss",
     );
   });

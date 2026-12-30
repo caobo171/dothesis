@@ -101,7 +101,7 @@ describe("legal + contact routes", () => {
       const other = locale === "vi" ? "en" : "vi";
       document.body.innerHTML = "";
       await renderDoc(PrivacyPage, locale);
-      const switcher = document.querySelector<HTMLAnchorElement>("a.blog-langswitch");
+      const switcher = document.querySelector<HTMLAnchorElement>('header a[rel="alternate"]');
       expect(switcher?.getAttribute("href")).toBe(`/privacy/${other}`);
       expect(switcher?.getAttribute("hreflang")).toBe(other);
     });
@@ -118,7 +118,7 @@ describe("legal + contact routes", () => {
       expect(hrefs).toContain(`/terms/${locale}`);
       expect(hrefs).toContain(`/contact/${locale}`);
       // No placeholder survived in the columns we just wired up.
-      const legalCol = within(footer!).getByText("Legal").parentElement!;
+      const legalCol = within(footer!).getByText(locale === "vi" ? "Pháp lý" : "Legal").parentElement!;
       expect(
         Array.from(legalCol.querySelectorAll("a")).map((a) => a.getAttribute("href")),
       ).not.toContain("#");

@@ -5,6 +5,7 @@ import { diff_match_patch } from "diff-match-patch";
 import { X } from "lucide-react";
 
 import { useT } from "@/app/lib/i18n/LocaleProvider";
+import { CHAPTER_ORDER } from "./OutlineRail";
 
 export type ChapterChange = { chapter: string; before: string; after: string };
 
@@ -84,7 +85,10 @@ export function UnsavedDiff({
           {diffs.map(({ chapter, parts }) => (
             <section key={chapter} data-testid={`diff-${chapter}`}>
               <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-400">
-                {chapter}
+                {(() => {
+                  const known = CHAPTER_ORDER.find(c => c.name === chapter);
+                  return known ? t(known.labelKey) : chapter;
+                })()}
               </h3>
               <p className="whitespace-pre-wrap break-words font-serif text-[13.5px] leading-relaxed text-ink-800">
                 {parts.map(([op, text], i) =>

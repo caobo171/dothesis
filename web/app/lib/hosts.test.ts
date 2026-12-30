@@ -46,6 +46,17 @@ describe("marketing host", () => {
     expect(routeForHost("dothesis.com", "/")).toEqual({ action: "rewrite", to: "/landing" });
   });
 
+  it("serves the other languages at their own path, and only there", async () => {
+    const { routeForHost } = await load(SPLIT);
+    for (const path of ["/vi", "/zh", "/id", "/th"]) {
+      expect(routeForHost("dothesis.com", path)).toEqual({ action: "next" });
+    }
+    expect(routeForHost("dothesis.com", "/video").action).toBe("redirect");
+    expect(routeForHost("app.dothesis.com", "/th")).toEqual({
+      action: "redirect", to: "https://dothesis.com/th", status: 301, external: true,
+    });
+  });
+
   it("keeps one URL for the landing page", async () => {
     const { routeForHost } = await load(SPLIT);
     expect(routeForHost("dothesis.com", "/landing")).toEqual({

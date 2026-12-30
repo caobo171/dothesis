@@ -2,6 +2,7 @@ import { describe, expect, test, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import { LocaleProvider } from "../lib/i18n/LocaleProvider";
 import SignupPage from "./page";
 
 const push = vi.fn();
@@ -45,9 +46,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const renderPage = () =>
+  render(
+    <LocaleProvider initialLocale="en" hasCookie>
+      <SignupPage />
+    </LocaleProvider>,
+  );
+
 describe("SignupPage", () => {
   test("renders the form inside the split shell, with the demo beside it", () => {
-    render(<SignupPage />);
+    renderPage();
 
     expect(
       screen.getByRole("heading", { name: "Create your account" }),
@@ -59,7 +67,7 @@ describe("SignupPage", () => {
   test("signs up and sends the user to wait for verification", async () => {
     const user = userEvent.setup();
     apiFetch.mockResolvedValue({});
-    render(<SignupPage />);
+    renderPage();
 
     await user.type(screen.getByLabelText("Username"), "minh_anh");
     await user.type(screen.getByLabelText("Email"), "student@example.com");
@@ -73,6 +81,7 @@ describe("SignupPage", () => {
           username: "minh_anh",
           email: "student@example.com",
           password: "hunter2hunter2",
+          locale: "en",
         },
       }),
     );
@@ -88,7 +97,7 @@ describe("SignupPage", () => {
     apiFetch.mockRejectedValue({
       body: { detail: { error: { code: "email_taken" } } },
     });
-    render(<SignupPage />);
+    renderPage();
 
     await user.type(screen.getByLabelText("Username"), "minh_anh");
     await user.type(screen.getByLabelText("Email"), "student@example.com");

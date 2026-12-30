@@ -1,9 +1,10 @@
-import { BrandLockup } from "./shared";
+"use client";
 
-// `shared.tsx` is a client module because BrandLockup animates; importing a
-// scalar from it into this server component produces a client reference rather
-// than a URL. Keep this build-time routing constant server-local.
-const LANDING_HREF = process.env.NEXT_PUBLIC_MARKETING_HOST ? "/" : "/landing";
+import { productLocale, type PageLocale } from "../../lib/i18n/language-names";
+import type { LandingCopy } from "../_lib/copy";
+import { useLandingCopy, useLandingLocale } from "../_lib/locale";
+import { landingPath } from "../_lib/paths";
+import { BrandLockup } from "./shared";
 
 /**
  * The design ships every footer link as `href="#"`. Where a real destination
@@ -20,55 +21,62 @@ const LANDING_HREF = process.env.NEXT_PUBLIC_MARKETING_HOST ? "/" : "/landing";
  * than at a page of its own. One statement of when a run is refunded is easier
  * to keep true than two.
  */
-function columns(locale?: string): Array<[string, Array<[string, string]>]> {
-  // Bare `/privacy` 308s to the default edition. Passing a locale skips that
-  // hop AND keeps the reader in the language they were already reading — a
-  // reader on the English blog should not be bounced to Vietnamese terms.
-  const l = locale ? `/${locale}` : "";
+function columns(
+  c: LandingCopy,
+  locale: PageLocale,
+): Array<[string, Array<[string, string]>]> {
+  // The locale is in every link so the reader stays in the language they are
+  // reading: bare `/privacy` redirects to the default edition. Where these
+  // pages do not exist in that language, they are the English ones.
+  const edition = productLocale(locale);
+  const home = landingPath(locale);
+  const f = c.footer;
+  const vs = (name: string) => f.vs.replace("{name}", name);
+  const compare: [string, Array<[string, string]>] = [
+    f.compare,
+    [
+      [vs("ThesisAI"), "/compare/thesisai"],
+      [vs("Jenni AI"), "/compare/jenni-ai"],
+      [vs("Paperguide"), "/compare/paperguide"],
+      [f.allComparisons, "/compare"],
+    ],
+  ];
   return [
     [
-      "Product",
+      f.product,
       [
-        ["Features", `${LANDING_HREF}#features`],
-        ["Tools", `${LANDING_HREF}#tools`],
-        ["Pricing", `${LANDING_HREF}#pricing`],
+        [c.nav.features, `${home}#features`],
+        [c.nav.tools, `${home}#tools`],
+        [c.nav.pricing, `${home}#pricing`],
+      ],
+    ],
+    // The comparisons are written in Vietnamese only, so a page in a third
+    // language does not offer them.
+    ...(edition === locale ? [compare] : []),
+    [
+      f.company,
+      [
+        [f.about, "#"],
+        [c.nav.blog, `/blog/${edition}`],
+        [f.careers, "#"],
+        [f.contact, `/contact/${edition}`],
       ],
     ],
     [
-      "Compare",
+      f.legal,
       [
-        ["vs ThesisAI", "/compare/thesisai"],
-        ["vs Jenni AI", "/compare/jenni-ai"],
-        ["vs Paperguide", "/compare/paperguide"],
-        ["All comparisons", "/compare"],
-      ],
-    ],
-    [
-      "Company",
-      [
-        ["About", "#"],
-        ["Blog", `/blog/${locale ?? "vi"}`],
-        ["Careers", "#"],
-        ["Contact", `/contact${l}`],
-      ],
-    ],
-    [
-      "Legal",
-      [
-        ["Terms", `/terms${l}`],
-        ["Privacy", `/privacy${l}`],
-        ["Refunds", `/terms${l}`],
+        [f.terms, `/terms/${edition}`],
+        [f.privacy, `/privacy/${edition}`],
+        [f.refunds, `/terms/${edition}`],
       ],
     ],
   ];
 }
 
-export function Footer({ locale }: { locale?: string } = {}) {
-  const COLUMNS = columns(locale);
-  return <FooterBody columns={COLUMNS} />;
-}
-
-function FooterBody({ columns: COLUMNS }: { columns: ReturnType<typeof columns> }) {
+export function Footer() {
+  const locale = useLandingLocale();
+  const c = useLandingCopy();
+  const COLUMNS = columns(c, locale);
   return (
     <footer
       className="lp-footer"
@@ -83,7 +91,7 @@ function FooterBody({ columns: COLUMNS }: { columns: ReturnType<typeof columns> 
           className="lp-foot-grid"
           style={{
             display: "grid",
-            gridTemplateColumns: "1.6fr repeat(4,1fr)",
+            gridTemplateColumns: `1.6fr repeat(${COLUMNS.length},1fr)`,
             gap: 32,
           }}
         >
@@ -97,7 +105,7 @@ function FooterBody({ columns: COLUMNS }: { columns: ReturnType<typeof columns> 
                 lineHeight: 1.55,
               }}
             >
-              Draft with conviction. An AI thesis agent for graduate students.
+              {c.footer.tagline}
             </p>
           </div>
           {COLUMNS.map(([title, links]) => (
@@ -155,7 +163,7 @@ function FooterBody({ columns: COLUMNS }: { columns: ReturnType<typeof columns> 
             >
               HIE Solution
             </a>
-            . All rights reserved.
+            . {c.footer.rights}
           </span>
           <span>English · Tiếng Việt</span>
         </div>

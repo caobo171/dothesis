@@ -71,7 +71,8 @@ describe("MessageList", () => {
   test("renders ErrorBubble when streamingError is set", () => {
     // P6: backend SSE `type: error` must surface visibly — the M2 msgpack
     // crash showed silent failure is the worst possible UX.
-    renderVi(
+    // Asserts the English copy of the error card.
+    render(<LocaleProvider initialLocale="en" hasCookie>
       <MessageList
         messages={[]}
         streamingText=""
@@ -79,7 +80,7 @@ describe("MessageList", () => {
         inflight={false}
         streamingError="TypeError: Type is not msgpack serializable: function"
       />
-    );
+    </LocaleProvider>);
     expect(screen.getByTestId("error-bubble")).toBeTruthy();
     expect(screen.getByText(/msgpack/)).toBeTruthy();
     expect(screen.getByText("Something went wrong")).toBeTruthy();

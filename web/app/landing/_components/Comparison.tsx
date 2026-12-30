@@ -1,48 +1,18 @@
 /** DoThesis vs a general chatbot, side by side. */
+"use client";
+
 import Image from "next/image";
 
+import { useLandingCopy } from "../_lib/locale";
 import { Card } from "./ds";
 import { IconCheck, IconX, LOGO, SectionHead } from "./shared";
 
-// The right column describes a general chatbot as a CLASS — it names nobody,
-// and it must stay that way. The moment a competitor is named, each of these
-// lines becomes a factual assertion about that company rather than a
-// characterisation of the category.
-const ROWS: Array<[string, string]> = [
-  [
-    // Was "Draws only from the sources you upload" — the opposite of what M2
-    // does. It searches Crossref, OpenAlex and Semantic Scholar; uploads are an
-    // addition, not the whole pool.
-    "Retrieves real papers from Crossref, OpenAlex and Semantic Scholar — plus any PDFs and DOIs you add",
-    "Answers from general training data",
-  ],
-  [
-    // Was "Every citation checked against CrossRef … never invented". Crossref
-    // is one backend of several, a result is accepted on a DOI *or* a URL, and
-    // the DOI existence check is off by default. What the code DOES guarantee
-    // is the reference-pool check that runs on every composed chapter.
-    "Citations checked against your project's reference list — anything not in it is stripped",
-    "Citations formatted to look right, but unverified",
-  ],
-  [
-    "Structured across five modules with a live context store",
-    "One chat box, no structure carried between sessions",
-  ],
-  [
-    "Humanize discards a rewrite that would change a number or a citation",
-    "A rewrite can silently change a figure or a source",
-  ],
-  [
-    "Metered in credits — you see the estimate before each run",
-    "Flat subscription regardless of what you actually use",
-  ],
-];
-
 export function Comparison() {
+  const c = useLandingCopy().comparison;
   return (
     <section className="lp-sec" style={{ background: "var(--ink-50)" }}>
       <div className="lp-wrap-narrow">
-        <SectionHead eyebrow="Why DoThesis" title="Not another AI chatbot." />
+        <SectionHead eyebrow={c.eyebrow} title={c.title} />
         <div
           className="lp-cmp"
           style={{
@@ -85,7 +55,7 @@ export function Comparison() {
               </span>
             </div>
             <ul style={{ padding: "8px 22px 20px" }}>
-              {ROWS.map(([ours], i) => (
+              {c.rows.map(([ours], i) => (
                 <li
                   key={ours}
                   style={{
@@ -93,7 +63,7 @@ export function Comparison() {
                     gap: 12,
                     padding: "14px 0",
                     borderBottom:
-                      i < ROWS.length - 1
+                      i < c.rows.length - 1
                         ? "1px dashed var(--ink-200)"
                         : "none",
                   }}
@@ -147,11 +117,11 @@ export function Comparison() {
                   color: "var(--ink-600)",
                 }}
               >
-                A general AI chatbot
+                {c.other}
               </span>
             </div>
             <ul style={{ padding: "8px 22px 20px" }}>
-              {ROWS.map(([, theirs], i) => (
+              {c.rows.map(([, theirs], i) => (
                 <li
                   key={theirs}
                   style={{
@@ -159,7 +129,7 @@ export function Comparison() {
                     gap: 12,
                     padding: "14px 0",
                     borderBottom:
-                      i < ROWS.length - 1
+                      i < c.rows.length - 1
                         ? "1px dashed var(--ink-200)"
                         : "none",
                   }}

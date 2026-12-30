@@ -1,42 +1,19 @@
 /** Standalone tools — each card states plainly what the tool cannot do. */
+"use client";
+
+import { useLandingCopy } from "../_lib/locale";
 import { Badge, Card, Caveat } from "./ds";
 import { Reveal, SectionHead } from "./shared";
 
-const TOOLS: Array<[string, string, string, string]> = [
-  [
-    "Humanize",
-    "Make drafted prose read as human-written",
-    "Re-voice prose so it stops reading as AI — without changing what it says.",
-    "A rewrite that would change any number or citation is discarded. No claim about detector scores.",
-  ],
-  [
-    "Writing rhythm",
-    "Measure how mechanical your sentences are",
-    "Sentence-length variation and connector density — supervisor-style feedback.",
-    "This is not an AI detector. It does not predict Turnitin, and a low number is not a pass.",
-  ],
-  [
-    "Citation generator",
-    "Cite what isn't, verify what is",
-    "Rebuild your reference list from CrossRef and source uncited claims.",
-    "A fuzzy hit is evidence, not proof. Check titles and authors against what you cited.",
-  ],
-  [
-    "Similarity & citations",
-    "A self-check over your own file",
-    "See what repeats and whether quotations and references agree.",
-    "It searches no web index, so it is not a similarity percentage or a Turnitin score.",
-  ],
-];
-
 export function Tools() {
+  const c = useLandingCopy().tools;
   return (
     <section id="tools" className="lp-sec">
       <div className="lp-wrap">
         <SectionHead
-          eyebrow="Standalone tools"
-          title="One job, one answer."
-          sub="Run a single job on its own — each tool says plainly what it can, and cannot, do."
+          eyebrow={c.eyebrow}
+          title={c.title}
+          sub={c.sub}
         />
         <div
           className="lp-tool-grid"
@@ -47,10 +24,7 @@ export function Tools() {
             marginTop: 48,
           }}
         >
-          {TOOLS.map(([name, tagline, body, caveat], i) => {
-            // The caveat's first sentence is the bolded lead; the rest is the
-            // qualifier that follows it.
-            const split = caveat.indexOf(".");
+          {c.items.map(({ name, tagline, body, caveatLead, caveat }, i) => {
             return (
               <Reveal key={name} delay={i * 60}>
                 <Card
@@ -81,7 +55,7 @@ export function Tools() {
                     >
                       {name}
                     </h3>
-                    <Badge tone="idle">Tool</Badge>
+                    <Badge tone="idle">{c.badge}</Badge>
                   </div>
                   <div
                     style={{
@@ -102,8 +76,8 @@ export function Tools() {
                     {body}
                   </p>
                   <div style={{ marginTop: "auto", paddingTop: 6 }}>
-                    <Caveat lead={`${caveat.slice(0, split)}.`}>
-                      {caveat.slice(split + 1)}
+                    <Caveat lead={caveatLead}>
+                      {caveat}
                     </Caveat>
                   </div>
                 </Card>

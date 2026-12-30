@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { CardGridHint, WidgetSelectHandler } from "./types";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
 
 
 // Map columns count to static Tailwind class strings. Tailwind's JIT doesn't
@@ -23,6 +24,7 @@ export function CardGridWidget({
   onSelect: WidgetSelectHandler;
   disabled?: boolean;
 }) {
+  const t = useT();
   const columnClass = COLUMN_CLASSES[hint.columns ?? 3] ?? COLUMN_CLASSES[3];
 
   // When the user clicks "Other / Specify" we need them to actually type the
@@ -123,7 +125,7 @@ export function CardGridWidget({
       {multiSelect && picked.size > 0 && (
         <div className="mt-3 flex items-center justify-between">
           <div className="text-xs text-ink-500">
-            {picked.size} selected
+            {t("chatB.card.selected", { count: picked.size })}
           </div>
           <button
             type="button"
@@ -132,7 +134,7 @@ export function CardGridWidget({
             data-testid="card-multi-submit"
             className="rounded-full bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Confirm selection
+            {t("chatB.card.confirmSelection")}
           </button>
         </div>
       )}
@@ -145,7 +147,7 @@ export function CardGridWidget({
             value={otherText}
             onChange={(e) => setOtherText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") submitOther(); }}
-            placeholder={`Type your ${hint.field_name.replace(/_/g, " ")}…`}
+            placeholder={t("chatB.card.otherPlaceholder", { field: hint.field_name.replace(/_/g, " ") })}
             data-testid="card-other-input"
             disabled={disabled}
             autoFocus
@@ -158,7 +160,7 @@ export function CardGridWidget({
             data-testid="card-other-submit"
             className="rounded-full bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            Send
+            {t("chatB.card.send")}
           </button>
         </div>
       )}

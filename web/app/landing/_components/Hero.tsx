@@ -1,61 +1,18 @@
-/** Hero + trust strip + university wordmarks.
+/** Hero + university wordmarks.
 
     The idea→thesis demo it wraps now lives in ./ProductMock — it was 780 of
     this file's 970 lines, and the auth screens render it too. */
 "use client";
 
-import Image from "next/image";
-
+import { useLandingCopy, useLandingLocale } from "../_lib/locale";
+import { signupHref } from "../_lib/paths";
 import { Button } from "./ds";
 import { ProductMock } from "./ProductMock";
-import { CTA_HREF, CTA_PRIMARY, IconArrow } from "./shared";
-
-// Illustrative faces, not real customers: generated portraits of fictional
-// students (public/img/avatars). Decorative, so the row is aria-hidden.
-const AVATARS = ["a1", "a2", "a3", "a4", "a5"];
-
-function TrustRow() {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 14,
-        flexWrap: "wrap",
-      }}
-    >
-      <div style={{ display: "flex" }} aria-hidden="true">
-        {AVATARS.map((name, i) => (
-          <Image
-            key={name}
-            src={`/img/avatars/${name}.jpg`}
-            alt=""
-            width={34}
-            height={34}
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 999,
-              objectFit: "cover",
-              background: "var(--ink-100)",
-              border: "2px solid #fff",
-              marginLeft: i ? -10 : 0,
-            }}
-          />
-        ))}
-      </div>
-      <p style={{ fontSize: 14, color: "var(--ink-500)", lineHeight: 1.4 }}>
-        <strong style={{ color: "var(--ink-800)" }}>
-          Trusted by graduate students
-        </strong>{" "}
-        at 40+ universities
-      </p>
-    </div>
-  );
-}
+import { IconArrow } from "./shared";
 
 export function Hero() {
+  const locale = useLandingLocale();
+  const c = useLandingCopy().hero;
   return (
     <section
       id="top"
@@ -84,7 +41,7 @@ export function Hero() {
             margin: "0 auto",
           }}
         >
-          From a topic idea to a submitted thesis.
+          {c.title}
         </h1>
         <p
           className="lp-lead"
@@ -95,7 +52,7 @@ export function Hero() {
             marginInline: "auto",
           }}
         >
-          One thread. Real sources. Every citation traced.
+          {c.lead}
         </p>
         <div
           style={{
@@ -108,23 +65,20 @@ export function Hero() {
         >
           <Button
             as="a"
-            href={CTA_HREF}
+            href={signupHref(locale)}
             pill
             size="lg"
             iconAfter={<IconArrow />}
           >
-            {/* one expression, not `{CTA_PRIMARY} — …`: JSX trims the leading
-                space off the following text node and the dash jams into the
-                label ("Start your thesis— it's free") */}
-            {`${CTA_PRIMARY} — it's free`}
+            {c.cta}
           </Button>
           <Button as="a" href="#features" pill size="lg" variant="secondary">
-            See how it works
+            {c.how}
           </Button>
         </div>
-        <div style={{ marginTop: 26 }}>
-          <TrustRow />
-        </div>
+        {c.note && (
+          <p style={{ marginTop: 14, fontSize: 13.5, color: "var(--ink-500)" }}>{c.note}</p>
+        )}
         <div style={{ maxWidth: 980, margin: "36px auto 0" }}>
           <ProductMock />
         </div>

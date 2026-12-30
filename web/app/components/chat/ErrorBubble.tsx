@@ -1,3 +1,7 @@
+"use client";
+
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+
 /**
  * Inline error indicator — shown when the backend emits an SSE
  * `{type: error, message}` event mid-stream (LLM timeout, graph crash,
@@ -9,6 +13,7 @@
  * mode in the M2 msgpack crash where every turn vanished into the void.
  */
 export function ErrorBubble({ message }: { message: string }) {
+  const t = useT();
   // Deliberately NOT AssistantFrame: an error is system feedback, not an
   // agent turn — the red card without the DoThesis avatar/name makes that
   // distinction readable at a glance.
@@ -25,7 +30,7 @@ export function ErrorBubble({ message }: { message: string }) {
           </span>
           <div className="flex-1">
             <div className="font-semibold text-red-900 mb-1">
-              Something went wrong
+              {t("chatA.error.title")}
             </div>
             {/* Backend-supplied message — usually contains the exception
                 type + a short reason. Render as plain text so it can't
@@ -34,7 +39,7 @@ export function ErrorBubble({ message }: { message: string }) {
               {message}
             </div>
             <div className="text-red-700 mt-2 text-xs">
-              Try again, or refine your message and resend.
+              {t("chatA.error.hint")}
             </div>
           </div>
         </div>

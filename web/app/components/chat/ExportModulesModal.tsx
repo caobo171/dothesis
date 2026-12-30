@@ -5,12 +5,14 @@ import { Check, FileDown, FileText } from "lucide-react";
 
 import { SliceModal } from "./SliceModal";
 import { Button } from "@/app/components/ui/button";
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+import type { MessageKey } from "@/app/lib/i18n/messages/en";
 
-const MODS: { id: string; label: string }[] = [
-  { id: "M1", label: "Topic" },
-  { id: "M2", label: "Literature" },
-  { id: "M3", label: "Design" },
-  { id: "M4", label: "Analysis" },
+const MODS: { id: string; label: MessageKey }[] = [
+  { id: "M1", label: "chatA.moduleShort.M1" },
+  { id: "M2", label: "chatA.moduleShort.M2" },
+  { id: "M3", label: "chatA.moduleShort.M3" },
+  { id: "M4", label: "chatA.moduleShort.M4" },
 ];
 
 /**
@@ -31,6 +33,7 @@ export function ExportModulesModal({
   onClose: () => void;
   onExport: (modules: string[]) => void;
 }) {
+  const t = useT();
   // Mode + module selection. Default to "full" so the common case is one click.
   const [mode, setMode] = useState<"full" | "modules">("full");
   const [sel, setSel] = useState<Set<string>>(new Set());
@@ -47,10 +50,10 @@ export function ExportModulesModal({
   const canExport = mode === "full" || ordered.length > 0;
   const buttonLabel =
     mode === "full"
-      ? "Export → .docx"
+      ? t("chatA.export.button")
       : ordered.length > 1
-        ? `Export ${ordered.length} modules → .docx`
-        : "Export → .docx";
+        ? t("chatA.export.buttonCount", { count: ordered.length })
+        : t("chatA.export.button");
 
   const submit = () => {
     if (!canExport) return;
@@ -61,8 +64,8 @@ export function ExportModulesModal({
   return (
     <SliceModal
       open={open}
-      title="Export to Word"
-      subtitle="Export the full thesis, or pick specific modules to combine into one .docx for your professor"
+      title={t("chatA.export.title")}
+      subtitle={t("chatA.export.subtitle")}
       onClose={close}
     >
       {/* Full thesis — a SELECTABLE option (was a confirm-on-click button).
@@ -88,17 +91,16 @@ export function ExportModulesModal({
         </span>
         <FileText className="w-5 h-5 text-primary-600 shrink-0 mt-0.5" />
         <span className="flex flex-col">
-          <span className="text-[14px] font-bold text-ink-900">Full thesis</span>
+          <span className="text-[14px] font-bold text-ink-900">{t("export.scope.full")}</span>
           <span className="text-[12px] text-ink-500 leading-snug">
-            All 5 chapters — Introduction, Literature, Methodology, Results,
-            Conclusion + references.
+            {t("chatA.export.fullDesc")}
           </span>
         </span>
       </button>
 
       <div className="flex items-center gap-3 my-3 text-[11px] uppercase tracking-[0.05em] font-semibold text-ink-400">
         <span className="flex-1 h-px bg-ink-100" />
-        or pick specific modules
+        {t("chatA.export.orPick")}
         <span className="flex-1 h-px bg-ink-100" />
       </div>
 
@@ -128,7 +130,7 @@ export function ExportModulesModal({
                 {on && <Check className="w-3 h-3" />}
               </span>
               <span className="text-[12px] font-bold text-primary-700 w-6">{m.id}</span>
-              <span className="text-[14px] font-semibold text-ink-900">{m.label}</span>
+              <span className="text-[14px] font-semibold text-ink-900">{t(m.label)}</span>
             </button>
           );
         })}

@@ -1,5 +1,7 @@
 import { X, FileText, Loader } from "lucide-react";
 
+import { useT } from "@/app/lib/i18n/LocaleProvider";
+
 
 export type UploadChipProps = {
   filename: string;
@@ -10,6 +12,7 @@ export type UploadChipProps = {
 
 
 export function UploadChip({ filename, pageCount, status, onDelete }: UploadChipProps) {
+  const t = useT();
   return (
     <div className="inline-flex items-center gap-2 px-2 py-1 rounded-md border border-gray-200 bg-gray-50 text-xs">
       {/* Spinner while in-progress, document icon when settled */}
@@ -20,16 +23,16 @@ export function UploadChip({ filename, pageCount, status, onDelete }: UploadChip
       )}
       <span className="font-medium text-gray-800 max-w-[180px] truncate">{filename}</span>
       <span className="text-gray-500">
-        {status === "uploading" && "uploading…"}
-        {status === "extracting" && "extracting…"}
-        {status === "ready" && pageCount && `${pageCount} pages`}
-        {status === "ready" && !pageCount && "ready"}
-        {status === "error" && "failed"}
+        {status === "uploading" && t("chatB.upload.uploading")}
+        {status === "extracting" && t("chatB.upload.extracting")}
+        {status === "ready" && pageCount && t("chatB.upload.pages", { count: pageCount })}
+        {status === "ready" && !pageCount && t("chatB.upload.ready")}
+        {status === "error" && t("chatB.upload.failed")}
       </span>
       <button
         type="button"
         onClick={onDelete}
-        aria-label={`Delete ${filename}`}
+        aria-label={t("chatB.upload.delete", { name: filename })}
         className="ml-1 text-gray-400 hover:text-red-500"
       >
         <X className="w-3 h-3" />

@@ -246,7 +246,7 @@ export function ContextPanel({
             {projectId && <ExportsSection projectId={projectId} />}
 
             {uploads.length > 0 && (
-              <CtxSection label={`Context (${uploads.length})`} status="in_progress">
+              <CtxSection label={t("chatA.context.inputs", { count: uploads.length })} status="in_progress">
                 <UploadsList uploads={uploads} />
               </CtxSection>
             )}
@@ -275,11 +275,12 @@ export function ContextPanel({
 // so the rail doesn't jump when the project lands. Pulse bars, not the
 // empty-module sentences — those are a claim about state we don't have yet.
 function ContextPanelSkeleton() {
+  const t = useT();
   return (
     <div
       className="flex flex-col gap-3"
       data-testid="context-panel-skeleton"
-      aria-label="Loading workspace"
+      aria-label={t("chatA.context.loading")}
     >
       {Array.from({ length: 6 }, (_, i) => (
         <div key={i} className="border border-ink-200 rounded-xl bg-white px-3.5 py-3">
@@ -324,6 +325,7 @@ function CtxSection({
   moduleId?: string;
   children: React.ReactNode;
 }) {
+  const t = useT();
   const [collapsed, setCollapsed] = useState(false);
   const dot = STATUS_DOT[status];
   return (
@@ -352,8 +354,7 @@ function CtxSection({
             // Nothing here blocks export or re-orders what comes next.
             <div className="mb-2 text-[11px] text-ink-500 flex items-start gap-1.5">
               <AlertTriangle className="w-3 h-3 mt-[2px] shrink-0" />
-              <span>May be out of date — something upstream changed after this
-                was written. Ask in chat to bring it up to date.</span>
+              <span>{t("chatA.context.stale")}</span>
             </div>
           )}
           <StepList substeps={substeps} />
@@ -602,7 +603,7 @@ function UploadRow({ upload }: { upload: UploadItem }) {
         </span>
         {upload.page_count != null && (
           <span className="text-[11px] text-ink-400 tabular-nums shrink-0">
-            {upload.page_count}p
+            {t("chatA.context.pages", { count: upload.page_count })}
           </span>
         )}
       </button>
